@@ -1133,42 +1133,42 @@ themeToggle.addEventListener("click", function () {
 });
 
 
-// ---------- 14. Message of the day, with today's date ----------
-// Instead of "Good morning", the top of the page shows one AYYEL message per day.
-// "Move with Purpose." is the brand signature (it stays in the sidebar);
-// these ones take turns, a new one each day.
-// Mostly English with the Arabic underneath; some days the Arabic leads.
-const DAILY_MESSAGES = [
-    { en: "Make Every Step Count.",          ar: "اجعل لكل خطوة قيمة." },
-    { en: "Focus. Move. Achieve.",           ar: "ركّز. تحرّك. أنجز." },
-    { en: "Small Steps. Big Progress.",      ar: "خطوات صغيرة، تقدم كبير." },
-    { en: "Your Next Move Matters.",         ar: "خطوتك القادمة تصنع الفرق." },
-    { en: "Keep Moving. Keep Growing.",      ar: "استمر في التقدم والنمو." },
+// ---------- 14. The motivational message, and today's date ----------
+// A new message each time you open the app (never the same one twice in a row).
+// English on top, the Arabic underneath.
+// "Move with Purpose." is the brand signature: it lives under the logo instead.
+const MESSAGES = [
+    { en: "Make Every Step Count.",           ar: "اجعل لكل خطوة قيمة." },
+    { en: "Focus. Move. Achieve.",            ar: "ركّز. تحرّك. أنجز." },
+    { en: "Small Steps. Big Progress.",       ar: "خطوات صغيرة، تقدم كبير." },
+    { en: "Your Next Move Matters.",          ar: "خطوتك القادمة تصنع الفرق." },
+    { en: "Keep Moving. Keep Growing.",       ar: "استمر في التقدم والنمو." },
     { en: "The Heights Are Worth the Climb.", ar: "المرتفعات تستحق الصعود." },
-    { en: "A Steady Step. A Higher Goal.",   ar: "خطوة ثابتة.. وهدف أعلى.", arabicFirst: true }
+    { en: "A Steady Step. A Higher Goal.",    ar: "خطوة ثابتة.. وهدف أعلى." }
 ];
+const MESSAGE_KEY = "myday-message"; // remembers the last message shown
 
-// A number that goes up by 1 every day (days since 1 January 1970, local date).
-function dayNumber(date) {
-    return Math.floor(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) / 86400000);
+function showMessage() {
+    const last = Number(loadSetting(MESSAGE_KEY, "-1"));
+    let index = Math.floor(Math.random() * MESSAGES.length);
+    if (index === last) {
+        index = (index + 1) % MESSAGES.length; // don't repeat the one you just saw
+    }
+    saveSetting(MESSAGE_KEY, String(index));
+
+    greetingTitle.textContent = MESSAGES[index].en;
+    greetingSub.textContent = MESSAGES[index].ar;
+
+    // Restart the soft fade-in
+    const card = greetingTitle.parentElement;
+    card.classList.remove("message-enter");
+    void card.offsetWidth;
+    card.classList.add("message-enter");
 }
 
+// The line under the box: the date (and your name, if you made a profile).
 function showGreeting() {
     const now = new Date();
-    const day = dayNumber(now);
-    const message = DAILY_MESSAGES[day % DAILY_MESSAGES.length];
-
-    // Arabic leads on its own special line, and on one day out of every four.
-    const arabicFirst = message.arabicFirst || day % 4 === 3;
-    const main = arabicFirst ? { text: message.ar, lang: "ar", dir: "rtl" } : { text: message.en, lang: "en", dir: "ltr" };
-    const sub = arabicFirst ? { text: message.en, lang: "en", dir: "ltr" } : { text: message.ar, lang: "ar", dir: "rtl" };
-
-    greetingTitle.textContent = main.text;
-    greetingTitle.lang = main.lang;
-    greetingTitle.dir = main.dir;
-    greetingSub.textContent = sub.text;
-    greetingSub.lang = sub.lang;
-    greetingSub.dir = sub.dir;
 
     // With a profile: "أهلاً، سارة · السبت، 5 ديسمبر 2026"
     const dateText = now.toLocaleDateString(LOCALE, { weekday: "long", day: "numeric", month: "long", year: "numeric" });
@@ -1270,6 +1270,7 @@ if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
 
 // ---------- 16. Start the app ----------
 applyTheme(getStartingTheme());
+showMessage();
 showGreeting();
 renderProfile(false);
 updateNotifyButton();
@@ -1287,7 +1288,18 @@ setInterval(function () {
         renderTasks();
     }
 }, 30000);
+// On a phone, "closing" the app usually just sends it to the background.
+// So when you come back after at least 10 seconds away, you get a new message too.
+let hiddenSince = null;
 document.addEventListener("visibilitychange", function () {
+    if (document.hidden) {
+        hiddenSince = Date.now();
+        return;
+    }
+    if (hiddenSince !== null && Date.now() - hiddenSince >= 10000) {
+        showMessage();
+    }
+    hiddenSince = null;
     if (!document.hidden) {
         showGreeting(); // the day may have changed while the app was in the background
         checkReminders();

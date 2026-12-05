@@ -481,14 +481,40 @@ select:focus-visible {
 
 /* The message of the day. text-align: right keeps it on the right
    even when the sentence itself is English (left-to-right). */
+/* The message and its Arabic line sit in the middle of their box */
 .greeting h1,
 .greeting-sub {
-    text-align: right;
+    text-align: center;
 }
+.greeting {
+    flex: 1;
+    min-width: 0;
+    max-width: 680px;
+}
+
+/* The box around the motivational message, with a bronze line on the start side */
+.message-card {
+    background-color: var(--surface);
+    border: 1px solid var(--border);
+    border-inline-start: 4px solid var(--bronze);
+    border-radius: var(--radius);
+    padding: 16px 22px;
+    box-shadow: var(--shadow);
+}
+.message-enter {
+    animation: slide-in 0.35s ease-out;
+}
+
 .greeting h1 {
-    font-size: 32px;
+    font-size: 30px;
+    color: var(--forest);            /* dark green in light mode */
     text-wrap: balance;   /* if a sentence needs 2 lines, split it evenly */
 }
+:root[data-theme="dark"] .greeting h1 {
+    color: #E8DCC3;                  /* warm beige in dark mode */
+}
+
+/* "MOVE WITH PURPOSE." under the logo on phones */
 .greeting h1:lang(en) {
     font-family: "Inter", sans-serif;
     font-weight: 700;
@@ -496,9 +522,9 @@ select:focus-visible {
 }
 
 .greeting-sub {
-    margin-top: 2px;
+    margin-top: 4px;
     font-family: var(--font-arabic);
-    font-size: 16px;
+    font-size: 15px;
     font-weight: 600;
     color: var(--bronze);
 }
@@ -509,7 +535,8 @@ select:focus-visible {
 }
 
 .today-line {
-    margin-top: 6px;
+    margin-top: 10px;
+    padding-inline: 4px;
     font-size: 13.5px;
     font-weight: 600;
     color: var(--text-muted);
@@ -1474,20 +1501,32 @@ button.danger:hover {
         gap: 14px 12px;
         margin-bottom: 20px;
     }
+    /* The phone logo copies the sidebar logo's layout,
+       with colors that work on the light background */
     .mobile-brand {
-        display: flex;
-        align-items: center;
-        gap: 8px;
-        color: var(--primary);
+        display: block;
+    }
+    .mobile-brand .brand {
+        padding-inline: 0;
     }
     .mobile-brand .brand-mark {
-        width: 34px;
-        height: 34px;
+        width: 42px;
+        height: 42px;
         color: var(--primary);
     }
     .mobile-brand .brand-word {
-        font-size: 24px;
+        font-size: 28px;
         color: var(--primary);
+    }
+    .mobile-brand .brand-latin {
+        color: #6F7F66;   /* darker sage, readable on ivory */
+    }
+    :root[data-theme="dark"] .mobile-brand .brand-latin {
+        color: var(--sage);
+    }
+    .mobile-brand .brand-tagline {
+        margin: 8px 0 0;
+        padding-inline: 0;
     }
     .header-actions {
         grid-column: 2;
@@ -1497,8 +1536,14 @@ button.danger:hover {
         grid-column: 1 / -1;
         grid-row: 2;
     }
+    .greeting {
+        max-width: none;
+    }
     .greeting h1 {
-        font-size: 25px;
+        font-size: 23px;
+    }
+    .message-card {
+        padding: 14px 16px;
     }
 
     /* The bottom bar */

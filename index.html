@@ -122,15 +122,25 @@
             <!-- Top bar: greeting, date and the round buttons -->
             <header class="topbar">
                 <!-- Only shown on phones (the sidebar is hidden there) -->
+                <!-- Same layout as the sidebar logo: stag + أَيَّل + AYYEL, then the tagline -->
                 <div class="mobile-brand">
-                    <svg class="brand-mark" aria-hidden="true"><use href="#logo-stag"/></svg>
-                    <span class="brand-word">أَيَّل</span>
+                    <div class="brand">
+                        <svg class="brand-mark" aria-hidden="true"><use href="#logo-stag"/></svg>
+                        <div class="brand-text">
+                            <span class="brand-word">أَيَّل</span>
+                            <span class="brand-latin">AYYEL</span>
+                        </div>
+                    </div>
+                    <p class="brand-tagline" lang="en" dir="ltr">MOVE WITH PURPOSE.</p>
                 </div>
 
-                <!-- The message of the day (changes every day), its translation, and the date -->
+                <!-- A motivational message in a box (a new one each time you open the app),
+                     with the Arabic underneath. Then the date. -->
                 <div class="greeting">
-                    <h1 id="greeting" lang="en" dir="ltr">Move with Purpose.</h1>
-                    <p id="greeting-sub" class="greeting-sub">تحرّك بهدف.</p>
+                    <div class="message-card">
+                        <h1 id="greeting" lang="en" dir="ltr">Make Every Step Count.</h1>
+                        <p id="greeting-sub" class="greeting-sub" lang="ar">اجعل لكل خطوة قيمة.</p>
+                    </div>
                     <p id="today-line" class="today-line"></p>
                 </div>
 
