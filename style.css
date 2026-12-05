@@ -1,0 +1,777 @@
+/*
+  style.css — controls how MYDAY LOOKS (colors, fonts, spacing).
+  Each block below is a "rule": the part before { } says WHICH elements,
+  and the lines inside say HOW they should look.
+
+  New in Stage 4: all colors live in "variables" at the top (like --bg).
+  Dark mode simply swaps those variables for darker ones.
+*/
+
+
+/* ========== 1. Color variables ========== */
+
+/* Light mode (the default). ":root" means the <html> element.
+   A variable is written --name: value; and used as var(--name). */
+:root {
+    --bg: #f4f6fa;            /* page background */
+    --surface: #ffffff;       /* cards */
+    --surface-2: #f1f5f9;     /* soft gray areas */
+    --border: #e2e8f0;
+    --input-border: #cbd5e1;
+    --text: #0f172a;          /* main text */
+    --text-muted: #64748b;    /* softer text */
+    --primary: #2563eb;       /* blue buttons */
+    --primary-hover: #1d4ed8;
+    --danger: #dc2626;        /* red buttons */
+    --danger-hover: #b91c1c;
+    --focus: #93c5fd;         /* the ring around something you Tab to */
+    --shadow: 0 1px 3px rgba(15, 23, 42, 0.08), 0 1px 2px rgba(15, 23, 42, 0.04);
+
+    /* Badge colors: background / text */
+    --work-bg: #dbeafe;      --work-text: #1e40af;
+    --ministry-bg: #ede9fe;  --ministry-text: #5b21b6;
+    --personal-bg: #fce7f3;  --personal-text: #9d174d;
+    --home-bg: #dcfce7;      --home-text: #166534;
+    --today-bg: #fef3c7;     --today-text: #92400e;
+    --overdue-bg: #fee2e2;   --overdue-text: #b91c1c;
+
+    color-scheme: light;      /* tells the browser to draw light scrollbars, date pickers, etc. */
+}
+
+/* Dark mode: JavaScript puts data-theme="dark" on <html>, and these win. */
+:root[data-theme="dark"] {
+    --bg: #0b1120;
+    --surface: #151e30;
+    --surface-2: #1e293b;
+    --border: #26324a;
+    --input-border: #334155;
+    --text: #e2e8f0;
+    --text-muted: #94a3b8;
+    --primary: #2563eb;
+    --primary-hover: #3b82f6;
+    --danger: #dc2626;
+    --danger-hover: #ef4444;
+    --focus: #60a5fa;
+    --shadow: 0 1px 3px rgba(0, 0, 0, 0.4);
+
+    --work-bg: rgba(59, 130, 246, 0.18);     --work-text: #93c5fd;
+    --ministry-bg: rgba(139, 92, 246, 0.2);  --ministry-text: #c4b5fd;
+    --personal-bg: rgba(236, 72, 153, 0.18); --personal-text: #f9a8d4;
+    --home-bg: rgba(34, 197, 94, 0.16);      --home-text: #86efac;
+    --today-bg: rgba(245, 158, 11, 0.18);    --today-text: #fcd34d;
+    --overdue-bg: rgba(239, 68, 68, 0.2);    --overdue-text: #fca5a5;
+
+    color-scheme: dark;
+}
+
+
+/* Anything with the "hidden" attribute must really be hidden,
+   even if another rule gives it display: flex or grid. */
+[hidden] {
+    display: none !important;
+}
+
+
+/* ========== 2. The page ========== */
+
+body {
+    margin: 0;
+    background-color: var(--bg);
+    color: var(--text);
+    /* A list of fonts: the browser uses the first one the computer has.
+       "Segoe UI" is the modern Windows font; the others cover Mac, Android, etc. */
+    font-family: "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
+    line-height: 1.5;
+    transition: background-color 0.2s, color 0.2s; /* smooth switch to dark mode */
+}
+
+/* Everything sits in one centered column */
+.app {
+    max-width: 680px;
+    margin: 0 auto;           /* "auto" on left and right = centered */
+    padding: 40px 20px 60px;
+}
+
+h1, h2 {
+    margin: 0;
+    color: var(--text);
+}
+
+p {
+    color: var(--text-muted);
+}
+
+
+/* ========== 3. Header ========== */
+
+.app-header {
+    display: flex;
+    justify-content: space-between; /* title on the left, button on the right */
+    align-items: flex-start;
+    gap: 16px;
+    margin-bottom: 24px;
+}
+
+.app-header h1 {
+    font-size: 36px;
+    letter-spacing: -0.5px;
+}
+
+.subtitle {
+    margin: 4px 0 0;
+}
+
+.today-line {
+    margin: 8px 0 0;
+    font-weight: 600;
+    color: var(--primary);
+}
+:root[data-theme="dark"] .today-line {
+    color: #93c5fd;
+}
+
+/* The round buttons sit side by side */
+.header-actions {
+    display: flex;
+    gap: 8px;
+}
+
+/* The round buttons (dark mode, reminders) */
+.icon-btn {
+    width: 44px;              /* 44px = an easy size to tap on a phone */
+    height: 44px;
+    padding: 0;
+    border-radius: 50%;       /* a perfect circle */
+    font-size: 20px;
+    background-color: var(--surface);
+    border: 1px solid var(--border);
+    box-shadow: var(--shadow);
+}
+.icon-btn:hover {
+    background-color: var(--surface-2);
+}
+/* The smaller round buttons (‹ › in the calendar) */
+.icon-btn.small {
+    width: 36px;
+    height: 36px;
+    font-size: 20px;
+    color: var(--text);
+}
+
+
+/* ========== 4. Buttons and boxes ========== */
+
+button {
+    font-family: inherit;     /* use the page's font instead of the browser's */
+    font-size: 15px;
+    font-weight: 600;
+    background-color: var(--primary);
+    color: white;
+    padding: 11px 20px;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: background-color 0.15s, transform 0.1s;
+}
+button:hover {
+    background-color: var(--primary-hover);
+}
+/* A tiny "press" effect when clicked */
+button:active {
+    transform: scale(0.97);
+}
+button:disabled {
+    opacity: 0.6;
+    cursor: default;
+}
+
+/* Text boxes, drop-downs and the date picker all share one look */
+input[type="text"],
+input[type="search"],
+input[type="date"],
+input[type="time"],
+select {
+    padding: 10px 12px;
+    font-size: 16px;          /* 16px stops iPhones from zooming in when you tap */
+    font-family: inherit;
+    border: 1px solid var(--input-border);
+    border-radius: 8px;
+    background-color: var(--surface);
+    color: var(--text);
+    transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+/* Accessibility: a clear ring around whatever you reach with the Tab key */
+button:focus-visible,
+input:focus-visible,
+select:focus-visible {
+    outline: none;
+    border-color: var(--primary);
+    box-shadow: 0 0 0 3px var(--focus);
+}
+
+
+/* ========== 5. Cards and the "add task" form ========== */
+
+.card {
+    background-color: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 18px;
+    box-shadow: var(--shadow);
+    margin-bottom: 32px;
+}
+
+/* The task text box fills the whole first row */
+#task-input {
+    width: 100%;
+    box-sizing: border-box;   /* include padding in the width, so it doesn't overflow */
+    margin-bottom: 14px;
+    font-size: 17px;
+}
+
+/* Row 2: category, priority, date and the button side by side */
+.form-details {
+    display: flex;
+    flex-wrap: wrap;          /* move to a new line when there isn't room */
+    gap: 12px;
+    align-items: flex-end;    /* line up the bottoms of the boxes and the button */
+}
+
+/* Each little field: a title above its box */
+.field {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-muted);
+}
+
+/* Push the "Add Task" button to the right end of the row */
+.add-btn {
+    margin-left: auto;
+}
+
+
+/* ========== 6. Search, filters and counter ========== */
+
+#tasks-heading {
+    font-size: 22px;
+    margin-bottom: 14px;
+}
+
+.toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    align-items: center;
+}
+
+#search-input {
+    flex: 1;
+    min-width: 180px;
+}
+
+/* The three buttons sit together like one control */
+.status-filters {
+    display: flex;
+    background-color: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 3px;
+}
+
+.filter-btn {
+    background-color: transparent;
+    color: var(--text-muted);
+    padding: 7px 14px;
+    font-size: 14px;
+}
+.filter-btn:hover {
+    background-color: var(--border);
+}
+
+/* The selected filter looks "raised" */
+.filter-btn.active {
+    background-color: var(--surface);
+    color: var(--text);
+    box-shadow: var(--shadow);
+}
+
+#task-counter {
+    font-size: 14px;
+    margin: 14px 0 10px;
+}
+
+
+/* ========== 7. The task list ========== */
+
+#task-list {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+}
+
+/* One task = one card */
+.task {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    background-color: var(--surface);
+    border: 1px solid var(--border);
+    border-left: 4px solid transparent; /* colored by priority below */
+    padding: 14px 16px;
+    margin-bottom: 10px;
+    border-radius: 10px;
+    box-shadow: var(--shadow);
+    transition: transform 0.15s, box-shadow 0.15s;
+}
+
+/* Lift the card a little when the mouse is over it */
+.task:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgba(15, 23, 42, 0.1);
+}
+
+/* A colored stripe on the left shows the priority */
+.task.priority-high   { border-left-color: #ef4444; }
+.task.priority-medium { border-left-color: #f59e0b; }
+.task.priority-low    { border-left-color: #22c55e; }
+
+/* A bigger checkbox in our blue */
+.task input[type="checkbox"] {
+    width: 20px;
+    height: 20px;
+    flex-shrink: 0;           /* never squash it */
+    cursor: pointer;
+    accent-color: var(--primary);
+}
+
+/* The middle part (text + details) takes all the free space */
+.task-main {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;             /* lets long text wrap instead of pushing buttons off */
+}
+
+.task-text {
+    font-size: 16px;
+    overflow-wrap: anywhere;  /* break very long words */
+}
+
+/* A finished task: crossed out and faded */
+.task.done .task-text {
+    text-decoration: line-through;
+    color: var(--text-muted);
+}
+.task.done .task-details {
+    opacity: 0.6;
+}
+
+/* The text box that appears when you click Edit */
+.edit-input {
+    width: 100%;
+    box-sizing: border-box;
+}
+
+/* The two buttons on the right of each task */
+.task-actions {
+    display: flex;
+    gap: 6px;
+}
+
+/* Smaller buttons inside a task */
+.task button {
+    padding: 6px 12px;
+    font-size: 14px;
+    flex-shrink: 0;
+}
+
+/* Gray "Edit" button */
+button.secondary {
+    background-color: var(--surface-2);
+    color: var(--text);
+    border: 1px solid var(--border);
+}
+button.secondary:hover {
+    background-color: var(--border);
+}
+
+/* Red "Delete" button */
+button.danger {
+    background-color: var(--danger);
+}
+button.danger:hover {
+    background-color: var(--danger-hover);
+}
+
+/* The "No tasks yet" message */
+.empty-message {
+    text-align: center;
+    padding: 32px 16px;
+    border: 2px dashed var(--border);
+    border-radius: 12px;
+}
+
+
+/* ========== 8. Badges (the small colored labels) ========== */
+
+.task-details {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.badge {
+    font-size: 12px;
+    font-weight: 600;
+    padding: 2px 9px;
+    border-radius: 999px;     /* fully rounded "pill" shape */
+    background-color: var(--surface-2);
+    color: var(--text-muted);
+}
+
+.category-work     { background-color: var(--work-bg);     color: var(--work-text); }
+.category-ministry { background-color: var(--ministry-bg); color: var(--ministry-text); }
+.category-personal { background-color: var(--personal-bg); color: var(--personal-text); }
+.category-home     { background-color: var(--home-bg);     color: var(--home-text); }
+
+.due.today   { background-color: var(--today-bg);   color: var(--today-text); }
+.due.overdue { background-color: var(--overdue-bg); color: var(--overdue-text); }
+
+
+/* ========== Stage 5: view tabs (All Tasks / Today / Calendar) ========== */
+
+.view-tabs {
+    display: flex;
+    gap: 4px;
+    border-bottom: 2px solid var(--border);
+    margin-bottom: 20px;
+}
+
+.view-tab {
+    background-color: transparent;
+    color: var(--text-muted);
+    border-radius: 8px 8px 0 0;
+    padding: 10px 16px;
+    margin-bottom: -2px;                 /* sit on top of the gray line */
+    border-bottom: 2px solid transparent;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+.view-tab:hover {
+    background-color: var(--surface-2);
+}
+/* The chosen tab gets a blue underline */
+.view-tab.active {
+    color: var(--primary);
+    border-bottom-color: var(--primary);
+}
+:root[data-theme="dark"] .view-tab.active {
+    color: #93c5fd;
+}
+
+/* The number bubble on the Today tab */
+.tab-count {
+    background-color: var(--danger);
+    color: white;
+    font-size: 12px;
+    min-width: 20px;
+    padding: 1px 6px;
+    border-radius: 999px;
+    box-sizing: border-box;
+    text-align: center;
+}
+.tab-count[hidden] {
+    display: none;
+}
+
+/* The "Reminder set" badge */
+.badge.reminder {
+    background-color: var(--surface-2);
+    color: var(--text-muted);
+}
+
+
+/* ========== Stage 5: the month calendar ========== */
+
+.calendar {
+    padding: 14px;
+}
+/* The "hidden" attribute must win over "display: grid / flex" below */
+.calendar[hidden] {
+    display: none;
+}
+
+.calendar-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 10px;
+}
+.calendar-header h3 {
+    margin: 0;
+    font-size: 18px;
+}
+
+/* 7 equal columns, one per weekday */
+.calendar-weekdays,
+.calendar-grid {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 4px;
+}
+
+.calendar-weekdays span {
+    text-align: center;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-muted);
+    padding: 4px 0;
+}
+
+/* One day box */
+.calendar-day {
+    min-height: 78px;
+    min-width: 0;            /* lets long task names be cut off instead of stretching the box */
+    padding: 4px;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 3px;
+    text-align: left;
+    font-weight: normal;
+    background-color: var(--surface-2);
+    color: var(--text);
+    border: 2px solid transparent;
+    border-radius: 8px;
+}
+.calendar-day:hover {
+    background-color: var(--border);
+}
+.calendar-day.empty {
+    background-color: transparent;
+}
+
+.day-number {
+    font-size: 13px;
+    font-weight: 600;
+}
+
+/* Today's date: a blue circle around the number */
+.calendar-day.is-today .day-number {
+    background-color: var(--primary);
+    color: white;
+    border-radius: 999px;
+    width: 22px;
+    height: 22px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+/* The day you clicked: a blue border */
+.calendar-day.is-selected {
+    border-color: var(--primary);
+    background-color: var(--surface);
+}
+
+.day-chips {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+/* A tiny task label inside a day box */
+.chip {
+    font-size: 11px;
+    line-height: 1.4;
+    padding: 0 4px;
+    border-radius: 4px;
+    white-space: nowrap;      /* one line only... */
+    overflow: hidden;         /* ...cut off what doesn't fit... */
+    text-overflow: ellipsis;  /* ...and show "..." */
+}
+.chip.done {
+    text-decoration: line-through;
+    opacity: 0.6;
+}
+.chip.more {
+    color: var(--text-muted);
+}
+
+
+/* ========== Stage 5: reminder pop-ups ("toasts") ========== */
+
+.toast-area {
+    position: fixed;          /* stays in place even when you scroll */
+    bottom: 20px;
+    left: 50%;
+    transform: translateX(-50%); /* exactly centered */
+    width: min(420px, calc(100% - 32px));
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    z-index: 10;              /* on top of everything else */
+}
+
+.toast {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    background-color: #0f172a;
+    color: white;
+    padding: 12px 16px;
+    border-radius: 10px;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+    animation: slide-in 0.25s ease-out;
+}
+:root[data-theme="dark"] .toast {
+    background-color: #e2e8f0;
+    color: #0f172a;
+}
+
+.toast-close {
+    background: transparent;
+    color: inherit;
+    padding: 0 6px;
+    font-size: 20px;
+    line-height: 1;
+}
+.toast-close:hover {
+    background: transparent;
+    opacity: 0.7;
+}
+
+
+/* ========== 9. Animations ========== */
+/* @keyframes describes the steps of an animation: "from" the start "to" the end. */
+
+@keyframes slide-in {
+    from { opacity: 0; transform: translateY(-8px); }
+    to   { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes fade-out {
+    from { opacity: 1; transform: scale(1); }
+    to   { opacity: 0; transform: scale(0.96); }
+}
+
+/* JavaScript adds these classes at the right moment */
+.task-enter {
+    animation: slide-in 0.25s ease-out;
+}
+.task-leave {
+    animation: fade-out 0.2s ease-in forwards; /* "forwards" = stay invisible at the end */
+}
+
+/* Accessibility: some people turn off motion on their computer
+   because animations make them feel unwell. We respect that. */
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+        animation: none !important;
+        transition: none !important;
+    }
+}
+
+
+/* ========== 10. Phones (screens narrower than 560px) ========== */
+/* @media = "only use these rules when..." */
+
+@media (max-width: 560px) {
+    .app {
+        padding: 24px 16px 48px;
+    }
+
+    .app-header h1 {
+        font-size: 28px;
+    }
+
+    /* Each detail field shares the row; the button gets its own full row */
+    .field {
+        flex: 1;
+        min-width: 120px;
+    }
+    .field select,
+    .field input {
+        width: 100%;
+        box-sizing: border-box;
+    }
+    .add-btn {
+        width: 100%;
+        margin-left: 0;
+    }
+
+    /* The search box gets its own row; the filters share the next one */
+    #search-input {
+        flex-basis: 100%;
+    }
+    .status-filters {
+        flex: 1;
+    }
+    .filter-btn {
+        flex: 1;
+        padding: 7px 8px;
+    }
+
+    /* Put the Edit / Delete buttons UNDER the task text */
+    .task {
+        flex-wrap: wrap;
+    }
+    .task-main {
+        flex-basis: calc(100% - 40px); /* full width, minus room for the checkbox */
+    }
+    .task-actions {
+        width: 100%;
+        justify-content: flex-end;
+    }
+
+    /* View tabs share the width equally */
+    .view-tab {
+        flex: 1;
+        justify-content: center;
+        padding: 10px 6px;
+    }
+
+    /* Calendar: smaller boxes, and tasks become little colored dots */
+    .calendar {
+        padding: 10px 6px;
+    }
+    .calendar-day {
+        min-height: 48px;
+        align-items: center;
+    }
+    .day-chips {
+        flex-direction: row;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 3px;
+    }
+    .day-chips .chip {
+        font-size: 0;          /* hide the words... */
+        width: 7px;            /* ...and show a dot instead */
+        height: 7px;
+        padding: 0;
+        border-radius: 50%;
+        background-color: currentColor; /* the strong category color, so the dot is easy to see */
+    }
+    .chip.more {
+        display: none;
+    }
+}
+
+
+/* Hides something on screen but keeps it for screen readers */
+.visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+}

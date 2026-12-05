@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- MYDAY app icon: a white check mark on a blue rounded square -->
+  <rect width="512" height="512" rx="112" fill="#2563eb"/>
+  <path d="M146 266 L220 340 L370 180" fill="none" stroke="#ffffff" stroke-width="56" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <!-- Makes the page fit nicely on phone screens -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MYDAY - Personal Assistant</title>
+
+    <!-- Stage 5: these 3 lines let MYDAY be installed like a real app -->
+    <link rel="manifest" href="manifest.webmanifest">  <!-- the app's "ID card" -->
+    <link rel="icon" href="icon.svg" type="image/svg+xml"> <!-- the icon -->
+    <link rel="apple-touch-icon" href="apple-touch-icon.png"> <!-- the icon on iPhone -->
+    <meta name="theme-color" content="#2563eb">         <!-- color of the app's title bar -->
+
+    <!-- Connects the look (CSS file) -->
+    <link rel="stylesheet" href="style.css">
+
+    <!-- Connects the behavior (JavaScript file). "defer" = run it after the page loads -->
+    <script src="script.js" defer></script>
+</head>
+
+<body>
+
+    <!-- <main> = the main content of the page. It keeps everything centered. -->
+    <main class="app">
+
+        <!-- ===== Header: title, greeting and the round buttons ===== -->
+        <header class="app-header">
+            <div>
+                <h1>MYDAY</h1>
+                <p class="subtitle">My personal assistant to organize my life.</p>
+                <!-- JavaScript writes something like "Good evening · Saturday, December 5" here -->
+                <p id="today-line" class="today-line"></p>
+            </div>
+            <div class="header-actions">
+                <!-- Only shown until you allow notifications -->
+                <button type="button" id="notify-btn" class="icon-btn" aria-label="Turn on reminders" title="Turn on reminders" hidden>🔔</button>
+                <button type="button" id="theme-toggle" class="icon-btn" aria-label="Switch to dark mode">🌙</button>
+            </div>
+        </header>
+
+        <!-- ===== The form where you add a new task ===== -->
+        <section class="card" aria-labelledby="add-heading">
+            <h2 id="add-heading" class="visually-hidden">Add a task</h2>
+
+            <form id="task-form">
+                <!-- Row 1: the task text -->
+                <label for="task-input" class="visually-hidden">New task</label>
+                <input type="text" id="task-input" placeholder="What do you need to do?" autocomplete="off">
+
+                <!-- Row 2: the extra details. Each <label> wraps its title AND its box. -->
+                <div class="form-details">
+                    <label class="field">
+                        <span>Category</span>
+                        <select id="category-input">
+                            <option value="Work">Work</option>
+                            <option value="Ministry">Ministry</option>
+                            <option value="Personal" selected>Personal</option>
+                            <option value="Home">Home</option>
+                        </select>
+                    </label>
+
+                    <label class="field">
+                        <span>Priority</span>
+                        <select id="priority-input">
+                            <option value="high">High</option>
+                            <option value="medium" selected>Medium</option>
+                            <option value="low">Low</option>
+                        </select>
+                    </label>
+
+                    <label class="field">
+                        <span>Due date</span>
+                        <input type="date" id="due-input">
+                    </label>
+
+                    <!-- New in Stage 5: pick a time to get a reminder -->
+                    <label class="field">
+                        <span>Remind at</span>
+                        <input type="time" id="time-input">
+                    </label>
+
+                    <button type="submit" class="add-btn">Add Task</button>
+                </div>
+            </form>
+        </section>
+
+        <!-- ===== The 3 views: All Tasks / Today / Calendar ===== -->
+        <nav class="view-tabs" aria-label="Views">
+            <button type="button" class="view-tab active" data-view="all" aria-pressed="true">All Tasks</button>
+            <button type="button" class="view-tab" data-view="today" aria-pressed="false">
+                Today <span id="today-count" class="tab-count" hidden></span>
+            </button>
+            <button type="button" class="view-tab" data-view="calendar" aria-pressed="false">Calendar</button>
+        </nav>
+
+        <!-- ===== The task list, with search and filters ===== -->
+        <section aria-labelledby="tasks-heading">
+
+            <!-- ===== The month calendar (only in Calendar view) ===== -->
+            <div id="calendar" class="card calendar" hidden>
+                <div class="calendar-header">
+                    <button type="button" id="prev-month" class="icon-btn small" aria-label="Previous month">‹</button>
+                    <h3 id="calendar-title"></h3>
+                    <button type="button" id="next-month" class="icon-btn small" aria-label="Next month">›</button>
+                </div>
+                <div class="calendar-weekdays" aria-hidden="true">
+                    <span>Sun</span><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span>
+                </div>
+                <!-- JavaScript fills this grid with one box per day -->
+                <div id="calendar-grid" class="calendar-grid"></div>
+            </div>
+
+            <!-- JavaScript changes this title for each view -->
+            <h2 id="tasks-heading">My Tasks</h2>
+
+            <!-- Search and filters (only in All Tasks view) -->
+            <div id="toolbar" class="toolbar">
+                <label for="search-input" class="visually-hidden">Search tasks</label>
+                <input type="search" id="search-input" placeholder="Search tasks..." autocomplete="off">
+
+                <!-- "data-status" stores which filter each button means -->
+                <div class="status-filters" role="group" aria-label="Show tasks">
+                    <button type="button" class="filter-btn active" data-status="all" aria-pressed="true">All</button>
+                    <button type="button" class="filter-btn" data-status="active" aria-pressed="false">Active</button>
+                    <button type="button" class="filter-btn" data-status="completed" aria-pressed="false">Completed</button>
+                </div>
+
+                <label for="category-filter" class="visually-hidden">Filter by category</label>
+                <select id="category-filter">
+                    <option value="all">All categories</option>
+                    <option value="Work">Work</option>
+                    <option value="Ministry">Ministry</option>
+                    <option value="Personal">Personal</option>
+                    <option value="Home">Home</option>
+                </select>
+            </div>
+
+            <!-- The counter. aria-live tells screen readers when it changes. -->
+            <p id="task-counter" aria-live="polite"></p>
+
+            <!-- The task list starts EMPTY. JavaScript fills it in. -->
+            <ul id="task-list"></ul>
+
+            <!-- Shown only when there is nothing to show -->
+            <p id="empty-message" class="empty-message">No tasks yet. Add your first one above!</p>
+        </section>
+
+    </main>
+
+    <!-- Reminder pop-ups ("toasts") appear here, at the bottom of the screen -->
+    <div id="toast-area" class="toast-area" aria-live="assertive"></div>
+
+</body>
+</html>
