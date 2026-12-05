@@ -28,6 +28,7 @@ const captureCard = document.getElementById("capture");
 const quickAddButton = document.getElementById("quick-add");
 
 const toolbar = document.getElementById("toolbar");
+const dayStrip = document.getElementById("day-strip");
 const searchInput = document.getElementById("search-input");
 const categoryFilter = document.getElementById("category-filter");
 const filterButtons = document.querySelectorAll(".filter-btn");
@@ -126,6 +127,11 @@ let tasks = loadTasks();
 let currentStatus = "all";    // "all", "active" or "completed"
 let currentCategory = "all";  // "all" or a category name
 let searchText = "";
+
+// The day chosen in the "Tasks" page's day strip:
+// "all" (every task), "none" (tasks with no date) or a date like "2026-12-06".
+let listDay = todayString();
+let centerDayStrip = true;   // scroll the chosen day into the middle on the next draw
 
 let currentView = loadSetting(VIEW_KEY, "all");
 if (!["all", "today", "calendar"].includes(currentView)) {
@@ -242,6 +248,13 @@ function reminderMoment(task) {
     return date;
 }
 
+// "2026-12-06" moved by a number of days, e.g. shiftDate("2026-12-06", 1) → "2026-12-07"
+function shiftDate(dateText, days) {
+    const date = parseDate(dateText);
+    date.setDate(date.getDate() + days);
+    return toDateString(date);
+}
+
 function byDueDate(a, b) {
     const aKey = (a.dueDate || "9999-99-99") + (a.dueTime || "99:99");
     const bKey = (b.dueDate || "9999-99-99") + (b.dueTime || "99:99");
@@ -268,14 +281,18 @@ function createIcon(name) {
 
 // ---------- 5. Choosing which tasks to show ----------
 
+// The "Tasks" page: filters + the chosen day, sorted by time (earliest first).
+// While you search, the day is ignored, so you can find a task on any day.
 function getFilteredTasks() {
     return tasks.filter(function (task) {
         if (currentStatus === "active" && task.done) return false;
         if (currentStatus === "completed" && !task.done) return false;
         if (currentCategory !== "all" && task.category !== currentCategory) return false;
-        if (searchText !== "" && !task.text.toLowerCase().includes(searchText)) return false;
+        if (searchText !== "") return task.text.toLowerCase().includes(searchText);
+        if (listDay === "none") return task.dueDate === "";
+        if (listDay !== "all") return task.dueDate === listDay;
         return true;
-    });
+    }).sort(byDueDate);
 }
 
 function getTodayTasks() {
@@ -304,13 +321,15 @@ function getVisibleTasks() {
 
 function renderTasks() {
     refreshAreaOptions();   // your own areas, in both dropdowns
+    // The "Tasks" page is a clean list: style.css hides the message, stats,
+    // Daily Ascent and Quick Add while this class is on.
+    document.body.classList.toggle("tasks-page", currentView === "all");
     toolbar.hidden = currentView !== "all";
     calendar.hidden = currentView !== "calendar";
 
     if (currentView === "all") {
-        tasksHeading.textContent = currentCategory === "all"
-            ? "All Tasks"
-            : areaName(currentCategory);
+        renderDayStrip();
+        tasksHeading.textContent = listHeading();
     } else if (currentView === "today") {
         tasksHeading.textContent = "Today";
     } else {
@@ -334,6 +353,98 @@ function renderTasks() {
     updateEmptyMessage(visibleTasks);
 }
 
+// The title of the "Tasks" page, e.g. "Today · Sat, Dec 5" or "Work · Mon, Dec 7".
+function listHeading() {
+    let dayPart;
+    if (searchText !== "") dayPart = "Search results";
+    else if (listDay === "all") dayPart = "All Tasks";
+    else if (listDay === "none") dayPart = "No date";
+    else if (listDay === todayString()) dayPart = "Today · " + formatDate(listDay);
+    else dayPart = formatDate(listDay);
+
+    if (currentCategory === "all") return dayPart;
+    if (listDay === "all" && searchText === "") return areaName(currentCategory);
+    return areaName(currentCategory) + " · " + dayPart;
+}
+
+// The row of day buttons at the top of the "Tasks" page:
+// All · No date · a week back … today … a month ahead.
+function renderDayStrip() {
+    const today = todayString();
+    const oldScroll = dayStrip.scrollLeft;
+    dayStrip.innerHTML = "";
+
+    // Days that still have unfinished tasks get a small dot.
+    const busyDays = new Set();
+    tasks.forEach(function (task) {
+        if (!task.done && task.dueDate !== "") busyDays.add(task.dueDate);
+    });
+
+    function addChip(value, topText, mainText, label, hasDot) {
+        const chip = document.createElement("button");
+        chip.type = "button";
+        chip.className = "day-chip";
+        if (value === today) chip.classList.add("is-today");
+        if (value === "all" || value === "none") chip.classList.add("day-chip-wide");
+        const isActive = value === listDay;
+        chip.classList.toggle("active", isActive);
+        chip.setAttribute("aria-pressed", String(isActive));
+        chip.setAttribute("aria-label", label);
+        chip.dataset.day = value;
+
+        const top = document.createElement("span");
+        top.className = "day-chip-week";
+        top.textContent = topText;
+        const main = document.createElement("span");
+        main.className = "day-chip-num";
+        main.textContent = mainText;
+        const dot = document.createElement("span");
+        dot.className = "day-chip-dot";
+        dot.style.visibility = hasDot ? "visible" : "hidden";
+
+        chip.append(top, main, dot);
+        dayStrip.appendChild(chip);
+    }
+
+    addChip("all", "Every", "All", "All tasks", false);
+    addChip("none", "Tasks with", "No date", "Tasks with no date", false);
+
+    // If you picked a day far away (from a task's date), make sure it is in the strip.
+    let first = shiftDate(today, -7);
+    let last = shiftDate(today, 30);
+    if (listDay !== "all" && listDay !== "none") {
+        if (listDay < first) first = listDay;
+        if (listDay > last) last = listDay;
+    }
+
+    for (let day = first; day <= last; day = shiftDate(day, 1)) {
+        const date = parseDate(day);
+        const week = day === today
+            ? "Today"
+            : date.toLocaleDateString(LIST_LOCALE, { weekday: "short" });
+        const label = date.toLocaleDateString(LIST_LOCALE, { weekday: "long", month: "long", day: "numeric" });
+        addChip(day, week, String(date.getDate()), label, busyDays.has(day));
+    }
+
+    // Keep the strip where it was, or bring the chosen day to the middle.
+    dayStrip.scrollLeft = oldScroll;
+    if (centerDayStrip && !toolbar.hidden) {
+        const active = dayStrip.querySelector(".day-chip.active");
+        if (active) {
+            const target = active.offsetLeft - (dayStrip.clientWidth - active.offsetWidth) / 2;
+            dayStrip.scrollLeft = target;
+        }
+    }
+    centerDayStrip = false;
+}
+
+dayStrip.addEventListener("click", function (event) {
+    const chip = event.target.closest(".day-chip");
+    if (!chip) return;
+    listDay = chip.dataset.day;
+    renderTasks();
+});
+
 function updateCounter(visibleTasks) {
     if (currentView === "today") {
         const n = visibleTasks.length;
@@ -342,6 +453,24 @@ function updateCounter(visibleTasks) {
     }
     if (currentView === "calendar") {
         taskCounter.textContent = "";
+        return;
+    }
+
+    // One day chosen: count that day's tasks only.
+    if (listDay !== "all" && searchText === "") {
+        const dayTasks = tasks.filter(function (task) {
+            if (currentCategory !== "all" && task.category !== currentCategory) return false;
+            return listDay === "none" ? task.dueDate === "" : task.dueDate === listDay;
+        });
+        const dayLeft = dayTasks.filter(function (task) { return !task.done; }).length;
+        const dayDone = dayTasks.length - dayLeft;
+        if (dayTasks.length === 0) {
+            taskCounter.textContent = "";
+        } else if (dayLeft === 0) {
+            taskCounter.textContent = "All done for this day!";
+        } else {
+            taskCounter.textContent = countTasks(dayLeft) + " left" + (dayDone > 0 ? " · " + dayDone + " done" : "");
+        }
         return;
     }
 
@@ -679,6 +808,10 @@ function updateEmptyMessage(visibleTasks) {
         emptyMessage.textContent = "No tasks on this day. Add one above: the due date is already set.";
     } else if (tasks.length === 0) {
         emptyMessage.textContent = "No tasks yet. Add your first step above!";
+    } else if (searchText === "" && listDay === "none") {
+        emptyMessage.textContent = "No tasks without a date here.";
+    } else if (searchText === "" && listDay !== "all") {
+        emptyMessage.textContent = "No tasks on this day. Pick another day, or tap Add.";
     } else {
         emptyMessage.textContent = "No tasks match your search or filters.";
     }
@@ -980,6 +1113,13 @@ function showView(view) {
         dueInput.value = "";
     }
 
+    // Opening the "Tasks" page: bring the chosen day into view in the day strip.
+    // and start at the top, since the page above the list is now empty.
+    if (view === "all") {
+        centerDayStrip = true;
+        window.scrollTo(0, 0);
+    }
+
     renderTasks();
 }
 
@@ -1002,6 +1142,7 @@ areaList.addEventListener("click", function (event) {
     const chosen = link.dataset.category;
     const alreadyChosen = currentView === "all" && currentCategory === chosen;
     setCategory(alreadyChosen ? "all" : chosen);
+    listDay = "all";   // an area shows ALL its tasks, on every day
     showView("all");
 });
 
@@ -1014,6 +1155,8 @@ categoryInput.addEventListener("change", function () {
 
 // The "إضافة" button in the phone's bottom bar: jump to the add box.
 quickAddButton.addEventListener("click", function () {
+    // The Tasks page has no add box, so go back to Today first.
+    if (currentView === "all") showView("today");
     captureCard.scrollIntoView({ behavior: "smooth", block: "start" });
     taskInput.focus({ preventScroll: true });
 });
@@ -1090,6 +1233,12 @@ taskForm.addEventListener("submit", function (event) {
         dueTime: timeInput.value,
         notified: false
     });
+
+    // On the "Tasks" page, jump to the new task's day so you see it appear.
+    if (currentView === "all" && listDay !== "all") {
+        listDay = dueDate || "none";
+        centerDayStrip = true;
+    }
 
     saveTasks();
     renderTasks();
@@ -1384,6 +1533,11 @@ let lastSeenDay = todayString();
 setInterval(function () {
     checkReminders();
     if (todayString() !== lastSeenDay) {
+        // If you were looking at "today", follow it to the new day.
+        if (listDay === lastSeenDay) {
+            listDay = todayString();
+            centerDayStrip = true;
+        }
         lastSeenDay = todayString();
         showGreeting();
         renderTasks();

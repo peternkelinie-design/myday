@@ -943,6 +943,76 @@ select:focus-visible {
     color: var(--on-primary);
 }
 
+/* The "Tasks" page shows only the logo, the tagline and the list */
+.tasks-page .greeting,
+.tasks-page .stats,
+.tasks-page .ascent,
+.tasks-page .capture {
+    display: none;
+}
+
+/* Day strip: a row of day buttons you can swipe sideways (Tasks page) */
+.day-strip {
+    flex-basis: 100%;
+    display: flex;
+    gap: 8px;
+    overflow-x: auto;
+    padding: 2px 2px 6px;
+    scrollbar-width: none;              /* hide the scrollbar (Firefox) */
+    -webkit-overflow-scrolling: touch;
+    scroll-snap-type: x proximity;
+}
+.day-strip::-webkit-scrollbar { display: none; }  /* hide the scrollbar (Chrome, Safari) */
+
+.day-chip {
+    flex: 0 0 auto;
+    min-width: 56px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    padding: 8px 10px 6px;
+    background-color: var(--surface);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    font-family: "Inter", sans-serif;
+    scroll-snap-align: center;
+}
+.day-chip:hover {
+    background-color: var(--surface-2);
+    color: var(--text);
+}
+.day-chip.is-today {
+    border-color: var(--bronze);
+}
+.day-chip.active,
+.day-chip.active:hover {
+    background-color: var(--primary);
+    border-color: var(--primary);
+    color: var(--on-primary);
+}
+.day-chip-week {
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--text-muted);
+    white-space: nowrap;
+}
+.day-chip.active .day-chip-week { color: inherit; opacity: 0.8; }
+.day-chip-num {
+    font-size: 18px;
+    font-weight: 700;
+    line-height: 1.1;
+    white-space: nowrap;
+}
+.day-chip-wide .day-chip-num { font-size: 15px; padding-top: 2px; }
+.day-chip-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background-color: var(--bronze);
+}
+
 
 /* ========== 10. Task cards ========== */
 
