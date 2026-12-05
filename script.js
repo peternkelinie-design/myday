@@ -749,6 +749,20 @@ function createTaskElement(task) {
 
     main.append(text, details);
 
+    // "Add to Calendar": only for unfinished tasks that have a date
+    let calendarButton = null;
+    if (task.dueDate && !task.done) {
+        calendarButton = document.createElement("button");
+        calendarButton.type = "button";
+        calendarButton.className = "secondary cal-btn";
+        calendarButton.title = "Add to Calendar";
+        calendarButton.setAttribute("aria-label", "Add to Calendar: " + task.text);
+        calendarButton.appendChild(createIcon("i-calendar-plus"));
+        calendarButton.addEventListener("click", function () {
+            addToCalendar(task);
+        });
+    }
+
     const editButton = document.createElement("button");
     editButton.type = "button";
     editButton.textContent = "Edit";
@@ -775,10 +789,97 @@ function createTaskElement(task) {
 
     const actions = document.createElement("div");
     actions.className = "task-actions";
+    if (calendarButton) actions.appendChild(calendarButton);
     actions.append(editButton, deleteButton);
 
     li.append(checkbox, main, actions);
     return li;
+}
+
+
+// ---------- 6c. "Add to Calendar" (iPhone Calendar, Google, Outlook…) ----------
+// We build a small ".ics" calendar file for ONE task. Every calendar app understands it.
+// It includes an alert, so your phone reminds you even when AYYEL is closed.
+// It only goes one way: changing the task in AYYEL later won't change the calendar.
+
+// Calendar files need special characters "escaped" (\ ; , and new lines).
+function icsText(text) {
+    return text
+        .replace(/\\/g, "\\\\")
+        .replace(/;/g, "\\;")
+        .replace(/,/g, "\\,")
+        .replace(/\r?\n/g, "\\n");
+}
+
+// "2026-12-06" → "20261206"
+function icsDate(dateText) {
+    return dateText.replace(/-/g, "");
+}
+
+// A Date → "20261206T153000" (your local time)
+function icsLocalTime(date) {
+    return icsDate(toDateString(date)) + "T"
+        + String(date.getHours()).padStart(2, "0")
+        + String(date.getMinutes()).padStart(2, "0") + "00";
+}
+
+function buildCalendarFile(task) {
+    const now = new Date().toISOString().replace(/[-:]/g, "").split(".")[0] + "Z";
+    const lines = [
+        "BEGIN:VCALENDAR",
+        "VERSION:2.0",
+        "PRODID:-//AYYEL//Tasks//EN",
+        "CALSCALE:GREGORIAN",
+        "METHOD:PUBLISH",
+        "BEGIN:VEVENT",
+        "UID:ayyel-" + task.id + "@ayyel",
+        "DTSTAMP:" + now,
+        "SUMMARY:" + icsText(task.text),
+        "DESCRIPTION:" + icsText("AYYEL · " + areaName(task.category) + " · " + PRIORITY_LABELS[task.priority])
+    ];
+
+    if (task.dueTime) {
+        // A task with a time: a 30-minute event, with an alert right at that time
+        const start = reminderMoment(task);
+        const end = new Date(start.getTime() + 30 * 60000);
+        lines.push("DTSTART:" + icsLocalTime(start), "DTEND:" + icsLocalTime(end));
+        lines.push("BEGIN:VALARM", "ACTION:DISPLAY", "DESCRIPTION:" + icsText(task.text), "TRIGGER:PT0M", "END:VALARM");
+    } else {
+        // A task with only a date: an all-day event, with an alert at 9:00 that morning
+        const nextDay = parseDate(task.dueDate);
+        nextDay.setDate(nextDay.getDate() + 1);
+        lines.push("DTSTART;VALUE=DATE:" + icsDate(task.dueDate), "DTEND;VALUE=DATE:" + icsDate(toDateString(nextDay)));
+        lines.push("BEGIN:VALARM", "ACTION:DISPLAY", "DESCRIPTION:" + icsText(task.text), "TRIGGER:PT9H", "END:VALARM");
+    }
+
+    lines.push("END:VEVENT", "END:VCALENDAR");
+    return lines.join("\r\n") + "\r\n"; // calendar files use "\r\n" line endings
+}
+
+// iPhones and iPads (newer iPads say they are a Mac, but they have a touch screen)
+function isAppleMobile() {
+    return /iPhone|iPad|iPod/.test(navigator.userAgent)
+        || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+}
+
+function addToCalendar(task) {
+    const file = buildCalendarFile(task);
+
+    if (isAppleMobile()) {
+        // On iPhone, opening the file directly shows the "Add to Calendar" screen.
+        window.location.href = "data:text/calendar;charset=utf-8," + encodeURIComponent(file);
+        return;
+    }
+
+    // On a computer: download the file; opening it adds the event to your calendar app.
+    const blob = new Blob([file], { type: "text/calendar;charset=utf-8" });
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(blob);
+    link.download = "ayyel-task.ics";
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(function () { URL.revokeObjectURL(link.href); }, 1000);
 }
 
 

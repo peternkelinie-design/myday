@@ -1035,6 +1035,19 @@ button.secondary:hover {
     border-color: var(--input-border);
 }
 
+/* "Add to Calendar": a small icon-only button */
+.task button.cal-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 6px 9px;
+    color: var(--primary);
+}
+.cal-btn .icon {
+    width: 18px;
+    height: 18px;
+}
+
 /* "Delete": brick-colored text, fills in only on hover */
 button.danger {
     background-color: transparent;
