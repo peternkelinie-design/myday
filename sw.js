@@ -11,10 +11,14 @@
   This way, when you change your code, you always see the new version.
 */
 
-// Change this name (e.g. "myday-v2") if you ever want to throw away all old copies.
-const CACHE_NAME = "myday-v2";
+// Change this name if you ever want to throw away all old copies.
+// (Bumped for the AYYEL redesign, so phones download the new look.)
+const CACHE_NAME = "ayyel-v3";
 
-// The files MYDAY needs to work
+// A separate box for the Google fonts (Cairo + Inter), so they also work offline.
+const FONT_CACHE = "ayyel-fonts";
+
+// The files the app needs to work
 const APP_FILES = [
     "./",
     "./index.html",
@@ -22,6 +26,7 @@ const APP_FILES = [
     "./script.js",
     "./manifest.webmanifest",
     "./icon.svg",
+    "./logo-mark.svg",
     "./icon-192.png",
     "./icon-512.png",
     "./apple-touch-icon.png"
@@ -44,7 +49,7 @@ self.addEventListener("activate", function (event) {
         caches.keys().then(function (names) {
             return Promise.all(
                 names
-                    .filter(function (name) { return name !== CACHE_NAME; })
+                    .filter(function (name) { return name !== CACHE_NAME && name !== FONT_CACHE; })
                     .map(function (name) { return caches.delete(name); })
             );
         })
@@ -56,8 +61,26 @@ self.addEventListener("activate", function (event) {
 self.addEventListener("fetch", function (event) {
     const request = event.request;
 
-    // Only handle normal "get a file" requests from our own site
     if (request.method !== "GET") return;
+
+    // Google fonts: "cache first". Font files never change, so once saved we reuse them.
+    const host = new URL(request.url).hostname;
+    if (host === "fonts.googleapis.com" || host === "fonts.gstatic.com") {
+        event.respondWith(
+            caches.open(FONT_CACHE).then(function (cache) {
+                return cache.match(request).then(function (saved) {
+                    if (saved) return saved;
+                    return fetch(request).then(function (response) {
+                        cache.put(request, response.clone());
+                        return response;
+                    });
+                });
+            })
+        );
+        return;
+    }
+
+    // Anything else from another website: leave it alone
     if (new URL(request.url).origin !== self.location.origin) return;
 
     event.respondWith(

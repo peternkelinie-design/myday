@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="أَيَّل">
+  <!-- AYYEL stag mark: geometric head, ears and antlers. Forest Green with a Bronze accent. -->
+  <g fill="#18352D">
+    <path d="M22 29H42L38 44L32 53L26 44Z"/>
+    <path d="M22.5 29.5L12.5 25.5L19.5 35Z"/>
+    <path d="M41.5 29.5L51.5 25.5L44.5 35Z"/>
+  </g>
+  <g fill="none" stroke="#18352D" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M27 29L23 19L20 6M23 19L13 15M21.5 12.5L14 6.5"/>
+    <path d="M37 29L41 19L44 6M41 19L51 15M42.5 12.5L50 6.5"/>
+  </g>
+  <path d="M32 33L34.2 36.5L32 40L29.8 36.5Z" fill="#B78353"/>
+</svg>

@@ -1,154 +1,296 @@
 <!DOCTYPE html>
-<html lang="en">
+<!-- lang="ar" = the page is in Arabic. dir="rtl" = everything flows right-to-left. -->
+<html lang="ar" dir="rtl">
 <head>
     <meta charset="UTF-8">
-    <!-- Makes the page fit nicely on phone screens -->
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>MYDAY - Personal Assistant</title>
+    <!-- Fits the page to phone screens. viewport-fit=cover lets us use the full iPhone screen. -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>أَيَّل | AYYEL</title>
+    <meta name="description" content="أَيَّل — مساعدك الشخصي لتنظيم حياتك. Move with purpose.">
 
-    <!-- Stage 5: these 3 lines let MYDAY be installed like a real app -->
-    <link rel="manifest" href="manifest.webmanifest">  <!-- the app's "ID card" -->
-    <link rel="icon" href="icon.svg" type="image/svg+xml"> <!-- the icon -->
-    <link rel="apple-touch-icon" href="apple-touch-icon.png"> <!-- the icon on iPhone -->
-    <meta name="theme-color" content="#2563eb">         <!-- color of the app's title bar -->
+    <!-- Install as an app -->
+    <link rel="manifest" href="manifest.webmanifest">
+    <link rel="icon" href="icon.svg" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="apple-touch-icon.png">
+    <meta name="apple-mobile-web-app-title" content="أَيَّل">
+    <meta name="theme-color" content="#18352D">
 
-    <!-- Connects the look (CSS file) -->
+    <!-- Brand fonts: Cairo (Arabic) and Inter (English + numbers) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=Inter:wght@400;500;600;700&display=swap">
+
     <link rel="stylesheet" href="style.css">
-
-    <!-- Connects the behavior (JavaScript file). "defer" = run it after the page loads -->
     <script src="script.js" defer></script>
 </head>
 
 <body>
 
-    <!-- <main> = the main content of the page. It keeps everything centered. -->
-    <main class="app">
+    <!-- ===== Icon library =====
+         Every icon is drawn once here, then reused anywhere with <svg><use href="#name"/></svg>.
+         This keeps all icons the same style. -->
+    <svg class="icon-sprite" aria-hidden="true" focusable="false">
+        <!-- The AYYEL stag mark (uses the current text color) -->
+        <symbol id="logo-stag" viewBox="0 0 64 64">
+            <g fill="currentColor">
+                <path d="M22 29H42L38 44L32 53L26 44Z"/>
+                <path d="M22.5 29.5L12.5 25.5L19.5 35Z"/>
+                <path d="M41.5 29.5L51.5 25.5L44.5 35Z"/>
+            </g>
+            <g fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M27 29L23 19L20 6M23 19L13 15M21.5 12.5L14 6.5"/>
+                <path d="M37 29L41 19L44 6M41 19L51 15M42.5 12.5L50 6.5"/>
+            </g>
+            <path d="M32 33L34.2 36.5L32 40L29.8 36.5Z" fill="#B78353"/>
+        </symbol>
+        <symbol id="i-today" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="3.2"/></symbol>
+        <symbol id="i-list" viewBox="0 0 24 24"><path d="M10 6.5h10M10 12h10M10 17.5h10"/><path d="M3.8 6.5l1.4 1.4L7.8 5.3M3.8 12l1.4 1.4 2.6-2.6M3.8 17.5l1.4 1.4 2.6-2.6"/></symbol>
+        <symbol id="i-calendar" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></symbol>
+        <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+        <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/></symbol>
+        <symbol id="i-moon" viewBox="0 0 24 24"><path d="M19.5 14.6A8 8 0 0 1 9.4 4.5a8 8 0 1 0 10.1 10.1z"/></symbol>
+        <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 1.5h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></symbol>
+        <symbol id="i-chevron-right" viewBox="0 0 24 24"><path d="M9.5 6l6 6-6 6"/></symbol>
+        <symbol id="i-chevron-left" viewBox="0 0 24 24"><path d="M14.5 6l-6 6 6 6"/></symbol>
+        <symbol id="i-close" viewBox="0 0 24 24"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></symbol>
+        <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4 4"/></symbol>
+    </svg>
 
-        <!-- ===== Header: title, greeting and the round buttons ===== -->
-        <header class="app-header">
-            <div>
-                <h1>MYDAY</h1>
-                <p class="subtitle">My personal assistant to organize my life.</p>
-                <!-- JavaScript writes something like "Good evening · Saturday, December 5" here -->
-                <p id="today-line" class="today-line"></p>
+    <div class="layout">
+
+        <!-- ===== Sidebar (computers and tablets) ===== -->
+        <aside class="sidebar" aria-label="القائمة الجانبية">
+            <div class="brand">
+                <svg class="brand-mark" aria-hidden="true"><use href="#logo-stag"/></svg>
+                <div class="brand-text">
+                    <span class="brand-word">أَيَّل</span>
+                    <span class="brand-latin">AYYEL</span>
+                </div>
             </div>
-            <div class="header-actions">
-                <!-- Only shown until you allow notifications -->
-                <button type="button" id="notify-btn" class="icon-btn" aria-label="Turn on reminders" title="Turn on reminders" hidden>🔔</button>
-                <button type="button" id="theme-toggle" class="icon-btn" aria-label="Switch to dark mode">🌙</button>
-            </div>
-        </header>
+            <p class="brand-tagline" lang="en" dir="ltr">MOVE WITH PURPOSE.</p>
 
-        <!-- ===== The form where you add a new task ===== -->
-        <section class="card" aria-labelledby="add-heading">
-            <h2 id="add-heading" class="visually-hidden">Add a task</h2>
+            <!-- The 3 views. The same "view-tab" buttons also appear in the phone's bottom bar. -->
+            <nav class="side-nav" aria-label="التنقل الرئيسي">
+                <button type="button" class="view-tab" data-view="today" aria-pressed="false">
+                    <svg class="icon" aria-hidden="true"><use href="#i-today"/></svg>
+                    <span>اليوم</span>
+                    <span class="tab-count" hidden></span>
+                </button>
+                <button type="button" class="view-tab active" data-view="all" aria-pressed="true">
+                    <svg class="icon" aria-hidden="true"><use href="#i-list"/></svg>
+                    <span>كل المهام</span>
+                </button>
+                <button type="button" class="view-tab" data-view="calendar" aria-pressed="false">
+                    <svg class="icon" aria-hidden="true"><use href="#i-calendar"/></svg>
+                    <span>التقويم</span>
+                </button>
+            </nav>
 
-            <form id="task-form">
-                <!-- Row 1: the task text -->
-                <label for="task-input" class="visually-hidden">New task</label>
-                <input type="text" id="task-input" placeholder="What do you need to do?" autocomplete="off">
-
-                <!-- Row 2: the extra details. Each <label> wraps its title AND its box. -->
-                <div class="form-details">
-                    <label class="field">
-                        <span>Category</span>
-                        <select id="category-input">
-                            <option value="Work">Work</option>
-                            <option value="Ministry">Ministry</option>
-                            <option value="Personal" selected>Personal</option>
-                            <option value="Home">Home</option>
-                        </select>
-                    </label>
-
-                    <label class="field">
-                        <span>Priority</span>
-                        <select id="priority-input">
-                            <option value="high">High</option>
-                            <option value="medium" selected>Medium</option>
-                            <option value="low">Low</option>
-                        </select>
-                    </label>
-
-                    <label class="field">
-                        <span>Due date</span>
-                        <input type="date" id="due-input">
-                    </label>
-
-                    <!-- New in Stage 5: pick a time to get a reminder -->
-                    <label class="field">
-                        <span>Remind at</span>
-                        <input type="time" id="time-input">
-                    </label>
-
-                    <button type="submit" class="add-btn">Add Task</button>
-                </div>
-            </form>
-        </section>
-
-        <!-- ===== The 3 views: All Tasks / Today / Calendar ===== -->
-        <nav class="view-tabs" aria-label="Views">
-            <button type="button" class="view-tab active" data-view="all" aria-pressed="true">All Tasks</button>
-            <button type="button" class="view-tab" data-view="today" aria-pressed="false">
-                Today <span id="today-count" class="tab-count" hidden></span>
-            </button>
-            <button type="button" class="view-tab" data-view="calendar" aria-pressed="false">Calendar</button>
-        </nav>
-
-        <!-- ===== The task list, with search and filters ===== -->
-        <section aria-labelledby="tasks-heading">
-
-            <!-- ===== The month calendar (only in Calendar view) ===== -->
-            <div id="calendar" class="card calendar" hidden>
-                <div class="calendar-header">
-                    <button type="button" id="prev-month" class="icon-btn small" aria-label="Previous month">‹</button>
-                    <h3 id="calendar-title"></h3>
-                    <button type="button" id="next-month" class="icon-btn small" aria-label="Next month">›</button>
-                </div>
-                <div class="calendar-weekdays" aria-hidden="true">
-                    <span>Sun</span><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span>
-                </div>
-                <!-- JavaScript fills this grid with one box per day -->
-                <div id="calendar-grid" class="calendar-grid"></div>
+            <!-- The 4 life areas. Clicking one shows only that area's tasks. -->
+            <div class="side-section">
+                <p class="side-label">مجالات الحياة</p>
+                <button type="button" class="area-link" data-category="Work" aria-pressed="false">
+                    <span class="area-dot category-work" aria-hidden="true"></span>
+                    <span>العمل</span>
+                    <span class="area-count" data-count-for="Work">0</span>
+                </button>
+                <button type="button" class="area-link" data-category="Ministry" aria-pressed="false">
+                    <span class="area-dot category-ministry" aria-hidden="true"></span>
+                    <span>الخدمة</span>
+                    <span class="area-count" data-count-for="Ministry">0</span>
+                </button>
+                <button type="button" class="area-link" data-category="Personal" aria-pressed="false">
+                    <span class="area-dot category-personal" aria-hidden="true"></span>
+                    <span>شخصي</span>
+                    <span class="area-count" data-count-for="Personal">0</span>
+                </button>
+                <button type="button" class="area-link" data-category="Home" aria-pressed="false">
+                    <span class="area-dot category-home" aria-hidden="true"></span>
+                    <span>المنزل</span>
+                    <span class="area-count" data-count-for="Home">0</span>
+                </button>
             </div>
 
-            <!-- JavaScript changes this title for each view -->
-            <h2 id="tasks-heading">My Tasks</h2>
+            <p class="side-footer" lang="en" dir="ltr">STEADY STEPS. HIGHER GROUND.</p>
+        </aside>
 
-            <!-- Search and filters (only in All Tasks view) -->
-            <div id="toolbar" class="toolbar">
-                <label for="search-input" class="visually-hidden">Search tasks</label>
-                <input type="search" id="search-input" placeholder="Search tasks..." autocomplete="off">
+        <!-- ===== Main workspace ===== -->
+        <main class="workspace">
 
-                <!-- "data-status" stores which filter each button means -->
-                <div class="status-filters" role="group" aria-label="Show tasks">
-                    <button type="button" class="filter-btn active" data-status="all" aria-pressed="true">All</button>
-                    <button type="button" class="filter-btn" data-status="active" aria-pressed="false">Active</button>
-                    <button type="button" class="filter-btn" data-status="completed" aria-pressed="false">Completed</button>
+            <!-- Top bar: greeting, date and the round buttons -->
+            <header class="topbar">
+                <!-- Only shown on phones (the sidebar is hidden there) -->
+                <div class="mobile-brand">
+                    <svg class="brand-mark" aria-hidden="true"><use href="#logo-stag"/></svg>
+                    <span class="brand-word">أَيَّل</span>
                 </div>
 
-                <label for="category-filter" class="visually-hidden">Filter by category</label>
-                <select id="category-filter">
-                    <option value="all">All categories</option>
-                    <option value="Work">Work</option>
-                    <option value="Ministry">Ministry</option>
-                    <option value="Personal">Personal</option>
-                    <option value="Home">Home</option>
-                </select>
-            </div>
+                <div class="greeting">
+                    <h1 id="greeting">مرحباً</h1>
+                    <p id="today-line" class="today-line"></p>
+                </div>
 
-            <!-- The counter. aria-live tells screen readers when it changes. -->
-            <p id="task-counter" aria-live="polite"></p>
+                <div class="header-actions">
+                    <!-- Only shown until you allow notifications -->
+                    <button type="button" id="notify-btn" class="icon-btn" aria-label="تفعيل التذكيرات" title="تفعيل التذكيرات" hidden>
+                        <svg class="icon" aria-hidden="true"><use href="#i-bell"/></svg>
+                    </button>
+                    <button type="button" id="theme-toggle" class="icon-btn" aria-label="التبديل إلى الوضع الليلي" title="الوضع الليلي / النهاري">
+                        <svg class="icon icon-moon" aria-hidden="true"><use href="#i-moon"/></svg>
+                        <svg class="icon icon-sun" aria-hidden="true"><use href="#i-sun"/></svg>
+                    </button>
+                </div>
+            </header>
 
-            <!-- The task list starts EMPTY. JavaScript fills it in. -->
-            <ul id="task-list"></ul>
+            <!-- ===== Daily briefing: numbers from your existing tasks ===== -->
+            <section class="stats" aria-label="ملخص اليوم">
+                <div class="stat">
+                    <span class="stat-value" id="stat-today">0</span>
+                    <span class="stat-label">مستحقة اليوم</span>
+                </div>
+                <div class="stat">
+                    <span class="stat-value" id="stat-overdue">0</span>
+                    <span class="stat-label">متأخرة</span>
+                </div>
+                <div class="stat">
+                    <span class="stat-value" id="stat-left">0</span>
+                    <span class="stat-label">قيد التنفيذ</span>
+                </div>
+                <div class="stat stat-progress">
+                    <span class="stat-value" id="stat-progress-text">0%</span>
+                    <span class="stat-label">نسبة الإنجاز</span>
+                    <div class="progress" role="progressbar" aria-label="نسبة الإنجاز" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="stat-progress">
+                        <div class="progress-bar" id="stat-progress-bar"></div>
+                    </div>
+                </div>
+            </section>
 
-            <!-- Shown only when there is nothing to show -->
-            <p id="empty-message" class="empty-message">No tasks yet. Add your first one above!</p>
-        </section>
+            <!-- ===== Quick capture: add a new task ===== -->
+            <section class="card capture" id="capture" aria-labelledby="add-heading">
+                <h2 id="add-heading" class="card-title">إضافة سريعة</h2>
 
-    </main>
+                <form id="task-form">
+                    <label for="task-input" class="visually-hidden">مهمة جديدة</label>
+                    <input type="text" id="task-input" placeholder="ما الخطوة التالية؟" autocomplete="off">
 
-    <!-- Reminder pop-ups ("toasts") appear here, at the bottom of the screen -->
+                    <div class="form-details">
+                        <label class="field">
+                            <span>المجال</span>
+                            <!-- The "value" stays in English so saved tasks keep working; the text is Arabic -->
+                            <select id="category-input">
+                                <option value="Work">العمل</option>
+                                <option value="Ministry">الخدمة</option>
+                                <option value="Personal" selected>شخصي</option>
+                                <option value="Home">المنزل</option>
+                            </select>
+                        </label>
+
+                        <label class="field">
+                            <span>الأولوية</span>
+                            <select id="priority-input">
+                                <option value="high">عالية</option>
+                                <option value="medium" selected>متوسطة</option>
+                                <option value="low">منخفضة</option>
+                            </select>
+                        </label>
+
+                        <label class="field">
+                            <span>تاريخ الاستحقاق</span>
+                            <input type="date" id="due-input">
+                        </label>
+
+                        <label class="field">
+                            <span>وقت التذكير</span>
+                            <input type="time" id="time-input">
+                        </label>
+
+                        <button type="submit" class="add-btn">
+                            <svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg>
+                            <span>إضافة</span>
+                        </button>
+                    </div>
+                </form>
+            </section>
+
+            <!-- ===== Tasks ===== -->
+            <section class="tasks-panel" aria-labelledby="tasks-heading">
+
+                <!-- Month calendar (Calendar view only) -->
+                <div id="calendar" class="card calendar" hidden>
+                    <div class="calendar-header">
+                        <button type="button" id="prev-month" class="icon-btn small" aria-label="الشهر السابق">
+                            <svg class="icon" aria-hidden="true"><use href="#i-chevron-right"/></svg>
+                        </button>
+                        <h3 id="calendar-title"></h3>
+                        <button type="button" id="next-month" class="icon-btn small" aria-label="الشهر التالي">
+                            <svg class="icon" aria-hidden="true"><use href="#i-chevron-left"/></svg>
+                        </button>
+                    </div>
+                    <div class="calendar-weekdays" aria-hidden="true">
+                        <span>أحد</span><span>إثنين</span><span>ثلاثاء</span><span>أربعاء</span><span>خميس</span><span>جمعة</span><span>سبت</span>
+                    </div>
+                    <div id="calendar-grid" class="calendar-grid"></div>
+                </div>
+
+                <div class="panel-head">
+                    <h2 id="tasks-heading">كل المهام</h2>
+                    <p id="task-counter" aria-live="polite"></p>
+                </div>
+
+                <!-- Search and filters (All Tasks view only) -->
+                <div id="toolbar" class="toolbar">
+                    <div class="search-box">
+                        <svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>
+                        <label for="search-input" class="visually-hidden">ابحث في المهام</label>
+                        <input type="search" id="search-input" placeholder="ابحث في مهامك…" autocomplete="off">
+                    </div>
+
+                    <div class="status-filters" role="group" aria-label="عرض المهام">
+                        <button type="button" class="filter-btn active" data-status="all" aria-pressed="true">الكل</button>
+                        <button type="button" class="filter-btn" data-status="active" aria-pressed="false">الجارية</button>
+                        <button type="button" class="filter-btn" data-status="completed" aria-pressed="false">المنجزة</button>
+                    </div>
+
+                    <label for="category-filter" class="visually-hidden">التصفية حسب المجال</label>
+                    <select id="category-filter">
+                        <option value="all">كل المجالات</option>
+                        <option value="Work">العمل</option>
+                        <option value="Ministry">الخدمة</option>
+                        <option value="Personal">شخصي</option>
+                        <option value="Home">المنزل</option>
+                    </select>
+                </div>
+
+                <ul id="task-list"></ul>
+
+                <p id="empty-message" class="empty-message">لا توجد مهام بعد. أضف أول مهمة من الأعلى!</p>
+            </section>
+        </main>
+    </div>
+
+    <!-- ===== Bottom bar (phones only) ===== -->
+    <nav class="bottom-nav" aria-label="التنقل السفلي">
+        <button type="button" class="view-tab" data-view="today" aria-pressed="false">
+            <svg class="icon" aria-hidden="true"><use href="#i-today"/></svg>
+            <span>اليوم</span>
+            <span class="tab-count" hidden></span>
+        </button>
+        <button type="button" class="view-tab active" data-view="all" aria-pressed="true">
+            <svg class="icon" aria-hidden="true"><use href="#i-list"/></svg>
+            <span>المهام</span>
+        </button>
+        <button type="button" class="view-tab" data-view="calendar" aria-pressed="false">
+            <svg class="icon" aria-hidden="true"><use href="#i-calendar"/></svg>
+            <span>التقويم</span>
+        </button>
+        <!-- Jumps to the "quick capture" box and puts the cursor in it -->
+        <button type="button" id="quick-add" class="quick-add">
+            <svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg>
+            <span>إضافة</span>
+        </button>
+    </nav>
+
+    <!-- Reminder pop-ups ("toasts") appear here -->
     <div id="toast-area" class="toast-area" aria-live="assertive"></div>
 
 </body>

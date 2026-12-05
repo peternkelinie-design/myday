@@ -1,12 +1,14 @@
 {
-  "name": "MYDAY - Personal Assistant",
-  "short_name": "MYDAY",
-  "description": "My personal assistant to organize my life.",
+  "name": "أَيَّل | AYYEL",
+  "short_name": "أيّل",
+  "description": "أَيَّل — مساعدك الشخصي لتنظيم حياتك. Move with purpose.",
+  "lang": "ar",
+  "dir": "rtl",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#f4f6fa",
-  "theme_color": "#2563eb",
+  "background_color": "#F4F1E9",
+  "theme_color": "#18352D",
   "icons": [
     {
       "src": "icon-192.png",

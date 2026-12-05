@@ -1,182 +1,358 @@
 /*
-  style.css — controls how MYDAY LOOKS (colors, fonts, spacing).
-  Each block below is a "rule": the part before { } says WHICH elements,
-  and the lines inside say HOW they should look.
+  style.css — the AYYEL (أَيَّل) design system.
 
-  New in Stage 4: all colors live in "variables" at the top (like --bg).
+  Everything is built from "variables" at the top (like --forest).
+  Change a variable once, and the whole app follows.
   Dark mode simply swaps those variables for darker ones.
+
+  Layout is right-to-left (Arabic). We use "logical" CSS words:
+    inline-start = the side where text starts (RIGHT in Arabic)
+    inline-end   = the side where text ends   (LEFT in Arabic)
+  so the design would also work if we ever switch to English.
 */
 
 
-/* ========== 1. Color variables ========== */
+/* ========== 1. Brand colors and design tokens ========== */
 
-/* Light mode (the default). ":root" means the <html> element.
-   A variable is written --name: value; and used as var(--name). */
 :root {
-    --bg: #f4f6fa;            /* page background */
-    --surface: #ffffff;       /* cards */
-    --surface-2: #f1f5f9;     /* soft gray areas */
-    --border: #e2e8f0;
-    --input-border: #cbd5e1;
-    --text: #0f172a;          /* main text */
-    --text-muted: #64748b;    /* softer text */
-    --primary: #2563eb;       /* blue buttons */
-    --primary-hover: #1d4ed8;
-    --danger: #dc2626;        /* red buttons */
-    --danger-hover: #b91c1c;
-    --focus: #93c5fd;         /* the ring around something you Tab to */
-    --shadow: 0 1px 3px rgba(15, 23, 42, 0.08), 0 1px 2px rgba(15, 23, 42, 0.04);
+    /* The 5 approved AYYEL brand colors */
+    --forest:   #18352D;   /* primary brand color */
+    --ivory:    #F4F1E9;   /* main background */
+    --sage:     #A4B39A;   /* secondary info and progress */
+    --bronze:   #B78353;   /* small premium accents (use sparingly) */
+    --charcoal: #252C29;   /* main text */
 
-    /* Badge colors: background / text */
-    --work-bg: #dbeafe;      --work-text: #1e40af;
-    --ministry-bg: #ede9fe;  --ministry-text: #5b21b6;
-    --personal-bg: #fce7f3;  --personal-text: #9d174d;
-    --home-bg: #dcfce7;      --home-text: #166534;
-    --today-bg: #fef3c7;     --today-text: #92400e;
-    --overdue-bg: #fee2e2;   --overdue-text: #b91c1c;
+    /* A muted brick red, only for "late" and "delete" warnings */
+    --brick:    #A2493A;
 
-    color-scheme: light;      /* tells the browser to draw light scrollbars, date pickers, etc. */
+    /* What each part of the page uses (light mode) */
+    --bg: var(--ivory);
+    --surface: #FFFFFF;          /* cards */
+    --surface-2: #FAF8F3;        /* soft areas inside cards */
+    --border: #E5DFD2;
+    --input-border: #D8D0BF;
+    --text: var(--charcoal);
+    --text-muted: #5F6862;
+    --primary: var(--forest);
+    --primary-hover: #0F241E;
+    --on-primary: var(--ivory);  /* text on top of primary buttons */
+    --danger: var(--brick);
+    --focus: rgba(24, 53, 45, 0.25);
+    --progress-track: #ECE8DE;
+
+    --sidebar-bg: var(--forest);
+    --sidebar-text: rgba(244, 241, 233, 0.72);
+    --sidebar-active: rgba(244, 241, 233, 0.10);
+
+    /* Category colors (background / text) */
+    --work-bg: #E2EAE5;      --work-text: #18352D;     --work-dot: #18352D;
+    --ministry-bg: #F3E8DC;  --ministry-text: #7B5230; --ministry-dot: #B78353;
+    --personal-bg: #EAEFE6;  --personal-text: #46583F; --personal-dot: #A4B39A;
+    --home-bg: #ECE7DD;      --home-text: #5B5146;     --home-dot: #8C8273;
+
+    --today-bg: #F3E8DC;     --today-text: #7B5230;
+    --overdue-bg: #F6E4DF;   --overdue-text: #8E3A2D;
+
+    /* Shape and spacing */
+    --radius: 16px;
+    --radius-md: 12px;
+    --radius-sm: 8px;
+    --shadow: 0 1px 2px rgba(37, 44, 41, 0.05);
+    --shadow-hover: 0 6px 18px rgba(37, 44, 41, 0.08);
+
+    /* Fonts: Inter draws English letters and numbers; Cairo draws Arabic.
+       The browser picks Inter first, and uses Cairo for any letter Inter doesn't have.
+       Segoe UI / Tahoma are backups when there's no internet. */
+    --font: "Inter", "Cairo", "Segoe UI", Tahoma, system-ui, sans-serif;
+    --font-arabic: "Cairo", "Segoe UI", Tahoma, system-ui, sans-serif;
+
+    color-scheme: light;
 }
 
-/* Dark mode: JavaScript puts data-theme="dark" on <html>, and these win. */
+/* Dark mode: a deep forest night */
 :root[data-theme="dark"] {
-    --bg: #0b1120;
-    --surface: #151e30;
-    --surface-2: #1e293b;
-    --border: #26324a;
-    --input-border: #334155;
-    --text: #e2e8f0;
-    --text-muted: #94a3b8;
-    --primary: #2563eb;
-    --primary-hover: #3b82f6;
-    --danger: #dc2626;
-    --danger-hover: #ef4444;
-    --focus: #60a5fa;
-    --shadow: 0 1px 3px rgba(0, 0, 0, 0.4);
+    --bg: #0E1613;
+    --surface: #15201B;
+    --surface-2: #1A2721;
+    --border: #26352E;
+    --input-border: #34463D;
+    --text: #ECE8DE;
+    --text-muted: #A3AE9F;
+    --primary: var(--sage);
+    --primary-hover: #B9C6B0;
+    --on-primary: #14231D;
+    --danger: #D58372;
+    --focus: rgba(164, 179, 154, 0.35);
+    --progress-track: #23312A;
 
-    --work-bg: rgba(59, 130, 246, 0.18);     --work-text: #93c5fd;
-    --ministry-bg: rgba(139, 92, 246, 0.2);  --ministry-text: #c4b5fd;
-    --personal-bg: rgba(236, 72, 153, 0.18); --personal-text: #f9a8d4;
-    --home-bg: rgba(34, 197, 94, 0.16);      --home-text: #86efac;
-    --today-bg: rgba(245, 158, 11, 0.18);    --today-text: #fcd34d;
-    --overdue-bg: rgba(239, 68, 68, 0.2);    --overdue-text: #fca5a5;
+    --sidebar-bg: #0B1310;
+    --sidebar-text: rgba(236, 232, 222, 0.68);
+    --sidebar-active: rgba(164, 179, 154, 0.12);
+
+    --work-bg: rgba(164, 179, 154, 0.14);  --work-text: #C9D5C1;     --work-dot: #C9D5C1;
+    --ministry-bg: rgba(183, 131, 83, 0.18); --ministry-text: #E2B78C; --ministry-dot: #D59E6B;
+    --personal-bg: rgba(164, 179, 154, 0.10); --personal-text: #A4B39A; --personal-dot: #A4B39A;
+    --home-bg: rgba(236, 232, 222, 0.08);  --home-text: #CFC6B6;     --home-dot: #B5AB99;
+
+    --today-bg: rgba(183, 131, 83, 0.18);  --today-text: #E2B78C;
+    --overdue-bg: rgba(213, 131, 114, 0.16); --overdue-text: #E9A595;
+
+    --shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
+    --shadow-hover: 0 6px 18px rgba(0, 0, 0, 0.35);
 
     color-scheme: dark;
 }
 
 
-/* Anything with the "hidden" attribute must really be hidden,
-   even if another rule gives it display: flex or grid. */
+/* ========== 2. Basics ========== */
+
+/* Anything with the "hidden" attribute must really be hidden */
 [hidden] {
     display: none !important;
 }
 
-
-/* ========== 2. The page ========== */
+* {
+    box-sizing: border-box;
+}
 
 body {
     margin: 0;
     background-color: var(--bg);
     color: var(--text);
-    /* A list of fonts: the browser uses the first one the computer has.
-       "Segoe UI" is the modern Windows font; the others cover Mac, Android, etc. */
-    font-family: "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
-    line-height: 1.5;
-    transition: background-color 0.2s, color 0.2s; /* smooth switch to dark mode */
+    font-family: var(--font);
+    font-size: 15px;
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+    transition: background-color 0.2s, color 0.2s;
 }
 
-/* Everything sits in one centered column */
-.app {
-    max-width: 680px;
-    margin: 0 auto;           /* "auto" on left and right = centered */
-    padding: 40px 20px 60px;
-}
-
-h1, h2 {
+h1, h2, h3 {
     margin: 0;
+    font-family: var(--font-arabic);
+    font-weight: 800;
     color: var(--text);
+    line-height: 1.3;
 }
 
 p {
+    margin: 0;
     color: var(--text-muted);
 }
 
+/* The hidden icon library at the top of the page */
+.icon-sprite {
+    position: absolute;
+    width: 0;
+    height: 0;
+    overflow: hidden;
+}
 
-/* ========== 3. Header ========== */
+/* Every line icon: same size, same stroke, uses the text color */
+.icon {
+    width: 20px;
+    height: 20px;
+    flex-shrink: 0;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
 
-.app-header {
+
+/* ========== 3. Page layout: sidebar + workspace ========== */
+
+.layout {
+    display: grid;
+    grid-template-columns: 272px minmax(0, 1fr); /* in RTL the first column is on the RIGHT */
+    min-height: 100vh;
+}
+
+.workspace {
+    width: 100%;
+    max-width: 1040px;
+    margin-inline: auto;
+    padding: 36px 44px 64px;
+    min-width: 0;
+}
+
+
+/* ========== 4. Sidebar ========== */
+
+.sidebar {
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    overflow-y: auto;
     display: flex;
-    justify-content: space-between; /* title on the left, button on the right */
-    align-items: flex-start;
-    gap: 16px;
-    margin-bottom: 24px;
+    flex-direction: column;
+    gap: 6px;
+    padding: 30px 18px 24px;
+    background-color: var(--sidebar-bg);
+    color: var(--ivory);
 }
 
-.app-header h1 {
-    font-size: 36px;
-    letter-spacing: -0.5px;
+.brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding-inline: 8px;
 }
 
-.subtitle {
-    margin: 4px 0 0;
+.brand-mark {
+    width: 46px;
+    height: 46px;
+    color: var(--ivory);
+    flex-shrink: 0;
 }
 
-.today-line {
-    margin: 8px 0 0;
+.brand-text {
+    display: flex;
+    flex-direction: column;
+    line-height: 1.1;
+}
+
+.brand-word {
+    font-family: var(--font-arabic);
+    font-weight: 800;
+    font-size: 30px;
+    color: var(--ivory);
+}
+
+.brand-latin {
+    font-family: "Inter", sans-serif;
+    font-size: 11px;
     font-weight: 600;
-    color: var(--primary);
-}
-:root[data-theme="dark"] .today-line {
-    color: #93c5fd;
+    letter-spacing: 0.32em;
+    color: var(--sage);
 }
 
-/* The round buttons sit side by side */
-.header-actions {
+.brand-tagline {
+    font-family: "Inter", sans-serif;
+    font-size: 10.5px;
+    font-weight: 600;
+    letter-spacing: 0.22em;
+    color: var(--bronze);
+    padding-inline: 8px;
+    margin: 10px 0 22px;
+    text-align: right;
+}
+
+/* Sidebar buttons (views and areas) share one look */
+.side-nav {
     display: flex;
-    gap: 8px;
+    flex-direction: column;
+    gap: 4px;
 }
 
-/* The round buttons (dark mode, reminders) */
-.icon-btn {
-    width: 44px;              /* 44px = an easy size to tap on a phone */
-    height: 44px;
-    padding: 0;
-    border-radius: 50%;       /* a perfect circle */
-    font-size: 20px;
-    background-color: var(--surface);
-    border: 1px solid var(--border);
-    box-shadow: var(--shadow);
+.sidebar .view-tab,
+.area-link {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    padding: 11px 14px;
+    background: transparent;
+    color: var(--sidebar-text);
+    font-family: var(--font-arabic);
+    font-size: 15px;
+    font-weight: 600;
+    text-align: start;
+    border-radius: var(--radius-md);
+    border-inline-start: 3px solid transparent;
 }
-.icon-btn:hover {
-    background-color: var(--surface-2);
+.sidebar .view-tab:hover,
+.area-link:hover {
+    background-color: var(--sidebar-active);
+    color: var(--ivory);
 }
-/* The smaller round buttons (‹ › in the calendar) */
-.icon-btn.small {
-    width: 36px;
-    height: 36px;
-    font-size: 20px;
-    color: var(--text);
+/* The chosen item: lighter background + a bronze line on the start side */
+.sidebar .view-tab.active,
+.area-link.active {
+    background-color: var(--sidebar-active);
+    color: var(--ivory);
+    border-inline-start-color: var(--bronze);
+}
+
+.side-section {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    margin-top: 26px;
+}
+
+.side-label {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--sage);
+    padding-inline: 14px;
+    margin-bottom: 6px;
+}
+
+.area-dot {
+    width: 9px;
+    height: 9px;
+    border-radius: 3px;
+    transform: rotate(45deg);  /* a small diamond, echoing the logo's bronze accent */
+    flex-shrink: 0;
+}
+.area-dot.category-work     { background-color: var(--sage); }
+.area-dot.category-ministry { background-color: var(--bronze); }
+.area-dot.category-personal { background-color: #D9DFD3; }
+.area-dot.category-home     { background-color: #8C8273; }
+
+.area-count {
+    margin-inline-start: auto;  /* push to the far end */
+    font-family: "Inter", sans-serif;
+    font-size: 12.5px;
+    font-weight: 600;
+    opacity: 0.8;
+}
+
+.side-footer {
+    margin-top: auto;
+    padding: 24px 14px 0;
+    font-family: "Inter", sans-serif;
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.2em;
+    color: rgba(244, 241, 233, 0.4);
+    text-align: right;
+}
+
+/* The number bubble on the "Today" button */
+.tab-count {
+    margin-inline-start: auto;
+    min-width: 22px;
+    padding: 0 7px;
+    border-radius: 999px;
+    background-color: var(--bronze);
+    color: var(--charcoal);
+    font-family: "Inter", sans-serif;
+    font-size: 12px;
+    font-weight: 700;
+    line-height: 20px;
+    text-align: center;
 }
 
 
-/* ========== 4. Buttons and boxes ========== */
+/* ========== 5. Buttons and form boxes ========== */
 
 button {
-    font-family: inherit;     /* use the page's font instead of the browser's */
+    font-family: var(--font);
     font-size: 15px;
     font-weight: 600;
     background-color: var(--primary);
-    color: white;
+    color: var(--on-primary);
     padding: 11px 20px;
     border: none;
-    border-radius: 8px;
+    border-radius: var(--radius-md);
     cursor: pointer;
-    transition: background-color 0.15s, transform 0.1s;
+    transition: background-color 0.15s, color 0.15s, transform 0.1s;
 }
 button:hover {
     background-color: var(--primary-hover);
 }
-/* A tiny "press" effect when clicked */
 button:active {
     transform: scale(0.97);
 }
@@ -185,38 +361,36 @@ button:disabled {
     cursor: default;
 }
 
-/* Text boxes, drop-downs and the date picker all share one look */
 input[type="text"],
 input[type="search"],
 input[type="date"],
 input[type="time"],
 select {
-    padding: 10px 12px;
+    padding: 10px 14px;
     font-size: 16px;          /* 16px stops iPhones from zooming in when you tap */
-    font-family: inherit;
+    font-family: var(--font);
     border: 1px solid var(--input-border);
-    border-radius: 8px;
+    border-radius: var(--radius-md);
     background-color: var(--surface);
     color: var(--text);
+    min-height: 46px;
     transition: border-color 0.15s, box-shadow 0.15s;
 }
+input::placeholder {
+    color: #9A9F98;
+}
 
-/* iPhone fix: Safari draws date and time boxes its own way. They come out
-   too tall, empty-looking, and too wide (sticking out of the card).
-   "appearance: none" tells Safari to use OUR style instead. */
+/* iPhone fix: Safari draws date and time boxes its own way. */
 input[type="date"],
 input[type="time"] {
     -webkit-appearance: none;
     appearance: none;
-    min-height: 44px;         /* same height as the other boxes */
-    min-width: 0;             /* allow the box to shrink to fit */
-    max-width: 100%;          /* never wider than its space */
-    box-sizing: border-box;
+    min-width: 0;
+    max-width: 100%;
 }
-/* Line the chosen date / time up on the left, like normal text */
 input[type="date"]::-webkit-date-and-time-value,
 input[type="time"]::-webkit-date-and-time-value {
-    text-align: left;
+    text-align: start;
     min-height: 1.5em;
 }
 
@@ -229,55 +403,188 @@ select:focus-visible {
     box-shadow: 0 0 0 3px var(--focus);
 }
 
-
-/* ========== 5. Cards and the "add task" form ========== */
-
-.card {
+/* Round icon buttons (theme, reminders, calendar arrows) */
+.icon-btn {
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
     background-color: var(--surface);
+    color: var(--text);
     border: 1px solid var(--border);
-    border-radius: 14px;
-    padding: 18px;
-    box-shadow: var(--shadow);
-    margin-bottom: 32px;
+}
+.icon-btn:hover {
+    background-color: var(--surface-2);
+    color: var(--primary);
+}
+.icon-btn.small {
+    width: 38px;
+    height: 38px;
 }
 
-/* The task text box fills the whole first row */
-#task-input {
-    width: 100%;
-    box-sizing: border-box;   /* include padding in the width, so it doesn't overflow */
-    margin-bottom: 14px;
-    font-size: 17px;
-}
+/* Show the moon in light mode and the sun in dark mode */
+.icon-sun { display: none; }
+:root[data-theme="dark"] .icon-moon { display: none; }
+:root[data-theme="dark"] .icon-sun  { display: block; }
 
-/* Row 2: category, priority, date and the button side by side */
-.form-details {
+
+/* ========== 6. Top bar ========== */
+
+.topbar {
     display: flex;
-    flex-wrap: wrap;          /* move to a new line when there isn't room */
-    gap: 12px;
-    align-items: flex-end;    /* line up the bottoms of the boxes and the button */
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 28px;
 }
 
-/* Each little field: a title above its box */
-.field {
+.mobile-brand {
+    display: none;            /* only on phones */
+}
+
+.greeting h1 {
+    font-size: 32px;
+}
+
+.today-line {
+    margin-top: 4px;
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--text-muted);
+}
+
+.header-actions {
+    display: flex;
+    gap: 8px;
+}
+
+
+/* ========== 7. Daily briefing (the 4 numbers) ========== */
+
+.stats {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 14px;
+    margin-bottom: 24px;
+}
+
+.stat {
     display: flex;
     flex-direction: column;
-    gap: 4px;
+    gap: 2px;
+    padding: 16px 18px;
+    background-color: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+}
+
+.stat-value {
+    font-family: "Inter", sans-serif;
+    font-size: 30px;
+    font-weight: 700;
+    line-height: 1.2;
+    color: var(--primary);
+}
+.stat-value.is-alert {
+    color: var(--danger);
+}
+
+.stat-label {
     font-size: 13px;
     font-weight: 600;
     color: var(--text-muted);
 }
 
-/* Push the "Add Task" button to the right end of the row */
-.add-btn {
-    margin-left: auto;
+.progress {
+    height: 6px;
+    margin-top: 10px;
+    border-radius: 999px;
+    background-color: var(--progress-track);
+    overflow: hidden;
+}
+.progress-bar {
+    height: 100%;
+    width: 0;
+    border-radius: 999px;
+    background-color: var(--sage);
+    transition: width 0.4s ease;
 }
 
 
-/* ========== 6. Search, filters and counter ========== */
+/* ========== 8. Cards and "quick capture" ========== */
+
+.card {
+    background-color: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px;
+    box-shadow: var(--shadow);
+    margin-bottom: 28px;
+}
+
+.card-title {
+    font-size: 16px;
+    font-weight: 700;
+    margin-bottom: 12px;
+}
+
+#task-input {
+    width: 100%;
+    margin-bottom: 14px;
+    font-size: 17px;
+    min-height: 52px;
+    background-color: var(--surface-2);
+}
+#task-input:focus {
+    background-color: var(--surface);
+}
+
+.form-details {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    align-items: flex-end;
+}
+
+.field {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-muted);
+}
+
+.add-btn {
+    margin-inline-start: auto;  /* push to the far end of the row */
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 46px;
+    padding-inline: 22px;
+}
+
+
+/* ========== 9. Task panel: heading, search, filters ========== */
+
+.panel-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 14px;
+}
 
 #tasks-heading {
     font-size: 22px;
-    margin-bottom: 14px;
+}
+
+#task-counter {
+    font-size: 14px;
+    font-weight: 600;
 }
 
 .toolbar {
@@ -285,46 +592,56 @@ select:focus-visible {
     flex-wrap: wrap;
     gap: 10px;
     align-items: center;
+    margin-bottom: 16px;
 }
 
-#search-input {
+/* Search box with a magnifier icon inside */
+.search-box {
+    position: relative;
     flex: 1;
-    min-width: 180px;
+    min-width: 200px;
+}
+.search-box .icon {
+    position: absolute;
+    inset-inline-start: 13px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--text-muted);
+    pointer-events: none;
+}
+#search-input {
+    width: 100%;
+    padding-inline-start: 42px;
 }
 
-/* The three buttons sit together like one control */
+/* All / Active / Completed sit together like one control */
 .status-filters {
     display: flex;
-    background-color: var(--surface-2);
+    background-color: var(--surface);
     border: 1px solid var(--border);
-    border-radius: 10px;
-    padding: 3px;
+    border-radius: var(--radius-md);
+    padding: 4px;
 }
 
 .filter-btn {
     background-color: transparent;
     color: var(--text-muted);
-    padding: 7px 14px;
+    padding: 7px 16px;
+    font-family: var(--font-arabic);
     font-size: 14px;
+    border-radius: var(--radius-sm);
 }
 .filter-btn:hover {
-    background-color: var(--border);
-}
-
-/* The selected filter looks "raised" */
-.filter-btn.active {
-    background-color: var(--surface);
+    background-color: var(--surface-2);
     color: var(--text);
-    box-shadow: var(--shadow);
+}
+.filter-btn.active {
+    background-color: var(--primary);
+    color: var(--on-primary);
 }
 
-#task-counter {
-    font-size: 14px;
-    margin: 14px 0 10px;
-}
 
-
-/* ========== 7. The task list ========== */
+/* ========== 10. Task cards ========== */
 
 #task-list {
     list-style: none;
@@ -332,111 +649,110 @@ select:focus-visible {
     margin: 0;
 }
 
-/* One task = one card */
 .task {
     display: flex;
     align-items: center;
-    gap: 12px;
+    gap: 14px;
     background-color: var(--surface);
     border: 1px solid var(--border);
-    border-left: 4px solid transparent; /* colored by priority below */
-    padding: 14px 16px;
+    border-inline-start: 4px solid transparent;  /* colored by priority below */
+    padding: 14px 18px;
     margin-bottom: 10px;
-    border-radius: 10px;
-    box-shadow: var(--shadow);
-    transition: transform 0.15s, box-shadow 0.15s;
+    border-radius: var(--radius-md);
+    transition: box-shadow 0.15s, border-color 0.15s;
 }
-
-/* Lift the card a little when the mouse is over it */
 .task:hover {
-    transform: translateY(-1px);
-    box-shadow: 0 4px 12px rgba(15, 23, 42, 0.1);
+    box-shadow: var(--shadow-hover);
 }
 
-/* A colored stripe on the left shows the priority */
-.task.priority-high   { border-left-color: #ef4444; }
-.task.priority-medium { border-left-color: #f59e0b; }
-.task.priority-low    { border-left-color: #22c55e; }
+/* The colored stripe on the start side shows the priority */
+.task.priority-high   { border-inline-start-color: var(--brick); }
+.task.priority-medium { border-inline-start-color: var(--bronze); }
+.task.priority-low    { border-inline-start-color: var(--sage); }
 
-/* A bigger checkbox in our blue */
 .task input[type="checkbox"] {
-    width: 20px;
-    height: 20px;
-    flex-shrink: 0;           /* never squash it */
+    width: 21px;
+    height: 21px;
+    flex-shrink: 0;
     cursor: pointer;
-    accent-color: var(--primary);
+    accent-color: var(--forest);
+}
+:root[data-theme="dark"] .task input[type="checkbox"] {
+    accent-color: var(--sage);
 }
 
-/* The middle part (text + details) takes all the free space */
 .task-main {
     flex: 1;
     display: flex;
     flex-direction: column;
-    gap: 6px;
-    min-width: 0;             /* lets long text wrap instead of pushing buttons off */
+    gap: 7px;
+    min-width: 0;
 }
 
 .task-text {
     font-size: 16px;
-    overflow-wrap: anywhere;  /* break very long words */
+    font-weight: 600;
+    overflow-wrap: anywhere;
 }
 
-/* A finished task: crossed out and faded */
 .task.done .task-text {
     text-decoration: line-through;
     color: var(--text-muted);
+    font-weight: 400;
 }
 .task.done .task-details {
     opacity: 0.6;
 }
 
-/* The text box that appears when you click Edit */
 .edit-input {
     width: 100%;
-    box-sizing: border-box;
 }
 
-/* The two buttons on the right of each task */
 .task-actions {
     display: flex;
     gap: 6px;
 }
 
-/* Smaller buttons inside a task */
 .task button {
-    padding: 6px 12px;
-    font-size: 14px;
+    padding: 6px 14px;
+    min-height: 34px;
+    font-size: 13.5px;
     flex-shrink: 0;
+    border-radius: var(--radius-sm);
 }
 
-/* Gray "Edit" button */
+/* "Edit": a quiet outlined button */
 button.secondary {
-    background-color: var(--surface-2);
+    background-color: transparent;
     color: var(--text);
     border: 1px solid var(--border);
 }
 button.secondary:hover {
-    background-color: var(--border);
+    background-color: var(--surface-2);
+    border-color: var(--input-border);
 }
 
-/* Red "Delete" button */
+/* "Delete": brick-colored text, fills in only on hover */
 button.danger {
-    background-color: var(--danger);
+    background-color: transparent;
+    color: var(--danger);
+    border: 1px solid transparent;
 }
 button.danger:hover {
-    background-color: var(--danger-hover);
+    background-color: var(--overdue-bg);
+    border-color: transparent;
 }
 
-/* The "No tasks yet" message */
 .empty-message {
     text-align: center;
-    padding: 32px 16px;
-    border: 2px dashed var(--border);
-    border-radius: 12px;
+    padding: 36px 16px;
+    border: 1.5px dashed var(--input-border);
+    border-radius: var(--radius);
+    font-weight: 600;
 }
 
 
-/* ========== 8. Badges (the small colored labels) ========== */
+/* ========== 11. Badges (small labels under each task) ========== */
 
 .task-details {
     display: flex;
@@ -445,129 +761,77 @@ button.danger:hover {
 }
 
 .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
     font-size: 12px;
     font-weight: 600;
-    padding: 2px 9px;
-    border-radius: 999px;     /* fully rounded "pill" shape */
-    background-color: var(--surface-2);
-    color: var(--text-muted);
-}
-
-.category-work     { background-color: var(--work-bg);     color: var(--work-text); }
-.category-ministry { background-color: var(--ministry-bg); color: var(--ministry-text); }
-.category-personal { background-color: var(--personal-bg); color: var(--personal-text); }
-.category-home     { background-color: var(--home-bg);     color: var(--home-text); }
-
-.due.today   { background-color: var(--today-bg);   color: var(--today-text); }
-.due.overdue { background-color: var(--overdue-bg); color: var(--overdue-text); }
-
-
-/* ========== Stage 5: view tabs (All Tasks / Today / Calendar) ========== */
-
-.view-tabs {
-    display: flex;
-    gap: 4px;
-    border-bottom: 2px solid var(--border);
-    margin-bottom: 20px;
-}
-
-.view-tab {
-    background-color: transparent;
-    color: var(--text-muted);
-    border-radius: 8px 8px 0 0;
-    padding: 10px 16px;
-    margin-bottom: -2px;                 /* sit on top of the gray line */
-    border-bottom: 2px solid transparent;
-    display: flex;
-    align-items: center;
-    gap: 6px;
-}
-.view-tab:hover {
-    background-color: var(--surface-2);
-}
-/* The chosen tab gets a blue underline */
-.view-tab.active {
-    color: var(--primary);
-    border-bottom-color: var(--primary);
-}
-:root[data-theme="dark"] .view-tab.active {
-    color: #93c5fd;
-}
-
-/* The number bubble on the Today tab */
-.tab-count {
-    background-color: var(--danger);
-    color: white;
-    font-size: 12px;
-    min-width: 20px;
-    padding: 1px 6px;
+    padding: 2px 10px;
     border-radius: 999px;
-    box-sizing: border-box;
-    text-align: center;
-}
-.tab-count[hidden] {
-    display: none;
-}
-
-/* The "Reminder set" badge */
-.badge.reminder {
     background-color: var(--surface-2);
     color: var(--text-muted);
+    border: 1px solid var(--border);
+}
+.badge .icon {
+    width: 13px;
+    height: 13px;
+    stroke-width: 2;
 }
 
+.category-work     { background-color: var(--work-bg);     color: var(--work-text);     border-color: transparent; }
+.category-ministry { background-color: var(--ministry-bg); color: var(--ministry-text); border-color: transparent; }
+.category-personal { background-color: var(--personal-bg); color: var(--personal-text); border-color: transparent; }
+.category-home     { background-color: var(--home-bg);     color: var(--home-text);     border-color: transparent; }
 
-/* ========== Stage 5: the month calendar ========== */
+.due.today   { background-color: var(--today-bg);   color: var(--today-text);   border-color: transparent; }
+.due.overdue { background-color: var(--overdue-bg); color: var(--overdue-text); border-color: transparent; }
+
+
+/* ========== 12. The month calendar ========== */
 
 .calendar {
-    padding: 14px;
-}
-/* The "hidden" attribute must win over "display: grid / flex" below */
-.calendar[hidden] {
-    display: none;
+    padding: 16px;
 }
 
 .calendar-header {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    margin-bottom: 10px;
+    margin-bottom: 12px;
 }
 .calendar-header h3 {
-    margin: 0;
     font-size: 18px;
 }
 
-/* 7 equal columns, one per weekday */
 .calendar-weekdays,
 .calendar-grid {
     display: grid;
-    grid-template-columns: repeat(7, 1fr);
-    gap: 4px;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 5px;
 }
 
 .calendar-weekdays span {
     text-align: center;
     font-size: 12px;
-    font-weight: 600;
+    font-weight: 700;
     color: var(--text-muted);
     padding: 4px 0;
 }
 
-/* One day box */
 .calendar-day {
-    min-height: 78px;
-    min-width: 0;            /* lets long task names be cut off instead of stretching the box */
-    padding: 4px;
+    min-height: 82px;
+    min-width: 0;
+    padding: 6px;
     display: flex;
     flex-direction: column;
     align-items: stretch;
     gap: 3px;
-    text-align: left;
+    text-align: start;
     font-weight: normal;
     background-color: var(--surface-2);
     color: var(--text);
-    border: 2px solid transparent;
-    border-radius: 8px;
+    border: 1.5px solid transparent;
+    border-radius: var(--radius-sm);
 }
 .calendar-day:hover {
     background-color: var(--border);
@@ -577,25 +841,26 @@ button.danger:hover {
 }
 
 .day-number {
+    font-family: "Inter", sans-serif;
     font-size: 13px;
     font-weight: 600;
 }
 
-/* Today's date: a blue circle around the number */
+/* Today: a forest-green circle around the number */
 .calendar-day.is-today .day-number {
     background-color: var(--primary);
-    color: white;
+    color: var(--on-primary);
     border-radius: 999px;
-    width: 22px;
-    height: 22px;
+    width: 24px;
+    height: 24px;
     display: inline-flex;
     align-items: center;
     justify-content: center;
 }
 
-/* The day you clicked: a blue border */
+/* The selected day: a bronze border */
 .calendar-day.is-selected {
-    border-color: var(--primary);
+    border-color: var(--bronze);
     background-color: var(--surface);
 }
 
@@ -605,15 +870,14 @@ button.danger:hover {
     gap: 2px;
 }
 
-/* A tiny task label inside a day box */
 .chip {
     font-size: 11px;
-    line-height: 1.4;
-    padding: 0 4px;
+    line-height: 1.5;
+    padding: 0 5px;
     border-radius: 4px;
-    white-space: nowrap;      /* one line only... */
-    overflow: hidden;         /* ...cut off what doesn't fit... */
-    text-overflow: ellipsis;  /* ...and show "..." */
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
 .chip.done {
     text-decoration: line-through;
@@ -624,43 +888,47 @@ button.danger:hover {
 }
 
 
-/* ========== Stage 5: reminder pop-ups ("toasts") ========== */
+/* ========== 13. Reminder pop-ups ("toasts") ========== */
 
 .toast-area {
-    position: fixed;          /* stays in place even when you scroll */
-    bottom: 20px;
+    position: fixed;
+    bottom: 24px;
     left: 50%;
-    transform: translateX(-50%); /* exactly centered */
-    width: min(420px, calc(100% - 32px));
+    transform: translateX(-50%);
+    width: min(440px, calc(100% - 32px));
     display: flex;
     flex-direction: column;
     gap: 8px;
-    z-index: 10;              /* on top of everything else */
+    z-index: 30;
 }
 
 .toast {
     display: flex;
     align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    background-color: #0f172a;
-    color: white;
+    gap: 10px;
+    background-color: var(--forest);
+    color: var(--ivory);
     padding: 12px 16px;
-    border-radius: 10px;
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+    border-radius: var(--radius-md);
+    border-inline-start: 3px solid var(--bronze);
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.22);
     animation: slide-in 0.25s ease-out;
 }
+.toast > span {
+    flex: 1;
+    font-weight: 600;
+}
 :root[data-theme="dark"] .toast {
-    background-color: #e2e8f0;
-    color: #0f172a;
+    background-color: var(--ivory);
+    color: var(--charcoal);
 }
 
 .toast-close {
     background: transparent;
     color: inherit;
-    padding: 0 6px;
-    font-size: 20px;
-    line-height: 1;
+    padding: 4px;
+    min-height: 0;
+    display: inline-flex;
 }
 .toast-close:hover {
     background: transparent;
@@ -668,8 +936,14 @@ button.danger:hover {
 }
 
 
-/* ========== 9. Animations ========== */
-/* @keyframes describes the steps of an animation: "from" the start "to" the end. */
+/* ========== 14. Bottom bar (phones only) ========== */
+
+.bottom-nav {
+    display: none;
+}
+
+
+/* ========== 15. Animations ========== */
 
 @keyframes slide-in {
     from { opacity: 0; transform: translateY(-8px); }
@@ -681,16 +955,14 @@ button.danger:hover {
     to   { opacity: 0; transform: scale(0.96); }
 }
 
-/* JavaScript adds these classes at the right moment */
 .task-enter {
     animation: slide-in 0.25s ease-out;
 }
 .task-leave {
-    animation: fade-out 0.2s ease-in forwards; /* "forwards" = stay invisible at the end */
+    animation: fade-out 0.2s ease-in forwards;
 }
 
-/* Accessibility: some people turn off motion on their computer
-   because animations make them feel unwell. We respect that. */
+/* Respect people who turned off motion on their device */
 @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after {
         animation: none !important;
@@ -699,35 +971,179 @@ button.danger:hover {
 }
 
 
-/* ========== 10. Phones (screens narrower than 560px) ========== */
-/* @media = "only use these rules when..." */
+/* ========== 16. Tablets and phones (narrower than 900px) ========== */
 
-@media (max-width: 560px) {
-    .app {
-        padding: 24px 16px 48px;
+@media (max-width: 900px) {
+    /* No sidebar: one column, with the bottom bar instead */
+    .layout {
+        grid-template-columns: minmax(0, 1fr);
+    }
+    .sidebar {
+        display: none;
     }
 
-    .app-header h1 {
-        font-size: 28px;
+    .workspace {
+        padding: 20px 20px calc(96px + env(safe-area-inset-bottom));
     }
 
-    /* Each detail field shares the row; the button gets its own full row */
+    /* Top bar: logo + buttons on the first row, greeting underneath */
+    .topbar {
+        display: grid;
+        grid-template-columns: 1fr auto;
+        align-items: center;
+        gap: 14px 12px;
+        margin-bottom: 20px;
+    }
+    .mobile-brand {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        color: var(--primary);
+    }
+    .mobile-brand .brand-mark {
+        width: 34px;
+        height: 34px;
+        color: var(--primary);
+    }
+    .mobile-brand .brand-word {
+        font-size: 24px;
+        color: var(--primary);
+    }
+    .header-actions {
+        grid-column: 2;
+        grid-row: 1;
+    }
+    .greeting {
+        grid-column: 1 / -1;
+        grid-row: 2;
+    }
+    .greeting h1 {
+        font-size: 26px;
+    }
+
+    /* The bottom bar */
+    .bottom-nav {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        position: fixed;
+        inset-inline: 0;
+        bottom: 0;
+        z-index: 20;
+        padding: 6px 8px calc(6px + env(safe-area-inset-bottom));
+        background-color: var(--surface);
+        border-top: 1px solid var(--border);
+        box-shadow: 0 -4px 16px rgba(37, 44, 41, 0.05);
+    }
+    .bottom-nav button {
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 2px;
+        padding: 8px 4px;
+        min-height: 56px;
+        background: transparent;
+        color: var(--text-muted);
+        font-family: var(--font-arabic);
+        font-size: 12px;
+        font-weight: 600;
+        border-radius: var(--radius-md);
+    }
+    .bottom-nav .icon {
+        width: 23px;
+        height: 23px;
+    }
+    .bottom-nav button:hover {
+        background-color: var(--surface-2);
+    }
+    .bottom-nav .view-tab.active {
+        color: var(--primary);
+    }
+    /* A small bronze line above the chosen tab */
+    .bottom-nav .view-tab.active::before {
+        content: "";
+        position: absolute;
+        top: -7px;
+        width: 26px;
+        height: 3px;
+        border-radius: 0 0 3px 3px;
+        background-color: var(--bronze);
+    }
+    .bottom-nav .tab-count {
+        position: absolute;
+        top: 3px;
+        inset-inline-end: calc(50% - 26px);
+        margin: 0;
+        min-width: 18px;
+        line-height: 17px;
+        font-size: 11px;
+    }
+    /* "Add" stands out as the main action */
+    .bottom-nav .quick-add .icon {
+        width: 34px;
+        height: 34px;
+        padding: 6px;
+        border-radius: 50%;
+        background-color: var(--primary);
+        color: var(--on-primary);
+        stroke-width: 2.2;
+    }
+    .bottom-nav .quick-add {
+        color: var(--primary);
+    }
+
+    .toast-area {
+        bottom: calc(84px + env(safe-area-inset-bottom));
+    }
+}
+
+
+/* ========== 17. Phones (narrower than 600px) ========== */
+
+@media (max-width: 600px) {
+    .workspace {
+        padding-inline: 16px;
+    }
+
+    .stats {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+        margin-bottom: 20px;
+    }
+    .stat {
+        padding: 12px 14px;
+    }
+    .stat-value {
+        font-size: 24px;
+    }
+
+    .card {
+        padding: 16px;
+        margin-bottom: 22px;
+    }
+
+    /* Two fields per row; the button gets its own full row */
     .field {
-        flex: 1 1 calc(50% - 6px); /* two fields per row, side by side */
-        min-width: 0;              /* iPhone fix: lets the boxes shrink instead of sticking out */
+        flex: 1 1 calc(50% - 6px);
+        min-width: 0;
     }
     .field select,
     .field input {
         width: 100%;
-        box-sizing: border-box;
     }
     .add-btn {
         width: 100%;
-        margin-left: 0;
+        justify-content: center;
+        margin-inline-start: 0;
     }
 
-    /* The search box gets its own row; the filters share the next one */
-    #search-input {
+    .panel-head {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 2px;
+    }
+
+    .search-box {
         flex-basis: 100%;
     }
     .status-filters {
@@ -735,35 +1151,34 @@ button.danger:hover {
     }
     .filter-btn {
         flex: 1;
-        padding: 7px 8px;
+        padding: 7px 6px;
     }
 
-    /* Put the Edit / Delete buttons UNDER the task text */
+    /* Edit / Delete move under the task text */
     .task {
         flex-wrap: wrap;
+        padding: 14px;
+        gap: 12px;
     }
     .task-main {
-        flex-basis: calc(100% - 40px); /* full width, minus room for the checkbox */
+        flex-basis: calc(100% - 40px);
     }
     .task-actions {
         width: 100%;
         justify-content: flex-end;
     }
 
-    /* View tabs share the width equally */
-    .view-tab {
-        flex: 1;
-        justify-content: center;
-        padding: 10px 6px;
-    }
-
     /* Calendar: smaller boxes, and tasks become little colored dots */
     .calendar {
-        padding: 10px 6px;
+        padding: 12px 8px;
+    }
+    .calendar-weekdays span {
+        font-size: 10.5px;
     }
     .calendar-day {
-        min-height: 48px;
+        min-height: 50px;
         align-items: center;
+        padding: 4px 2px;
     }
     .day-chips {
         flex-direction: row;
@@ -772,12 +1187,12 @@ button.danger:hover {
         gap: 3px;
     }
     .day-chips .chip {
-        font-size: 0;          /* hide the words... */
-        width: 7px;            /* ...and show a dot instead */
+        font-size: 0;
+        width: 7px;
         height: 7px;
         padding: 0;
         border-radius: 50%;
-        background-color: currentColor; /* the strong category color, so the dot is easy to see */
+        background-color: currentColor;
     }
     .chip.more {
         display: none;
