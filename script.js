@@ -133,10 +133,9 @@ let searchText = "";
 let listDay = todayString();
 let centerDayStrip = true;   // scroll the chosen day into the middle on the next draw
 
-let currentView = loadSetting(VIEW_KEY, "all");
-if (!["all", "today", "calendar"].includes(currentView)) {
-    currentView = "all";
-}
+// The app always opens on "Today", your home page.
+// (Which page you were on is still saved under VIEW_KEY, but not used at start.)
+let currentView = "today";
 
 let profile = loadProfile();     // null until you create one
 
