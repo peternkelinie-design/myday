@@ -71,25 +71,26 @@
             <p class="brand-tagline" lang="en" dir="ltr">MOVE WITH PURPOSE.</p>
 
             <!-- The 3 views. The same "view-tab" buttons also appear in the phone's bottom bar. -->
-            <nav class="side-nav" aria-label="التنقل الرئيسي">
+            <nav class="side-nav" aria-label="Main navigation" lang="en">
                 <button type="button" class="view-tab" data-view="today" aria-pressed="false">
                     <svg class="icon" aria-hidden="true"><use href="#i-today"/></svg>
-                    <span>اليوم</span>
+                    <span>Today</span>
                     <span class="tab-count" hidden></span>
                 </button>
                 <button type="button" class="view-tab active" data-view="all" aria-pressed="true">
                     <svg class="icon" aria-hidden="true"><use href="#i-list"/></svg>
-                    <span>كل المهام</span>
+                    <span>All Tasks</span>
                 </button>
                 <button type="button" class="view-tab" data-view="calendar" aria-pressed="false">
                     <svg class="icon" aria-hidden="true"><use href="#i-calendar"/></svg>
-                    <span>التقويم</span>
+                    <span>Calendar</span>
                 </button>
             </nav>
 
-            <!-- The 4 life areas. Clicking one shows only that area's tasks. -->
-            <div class="side-section">
-                <p class="side-label">مجالات الحياة</p>
+            <!-- The areas. The 4 main ones are here; areas you create yourself
+                 are added underneath by script.js. Clicking one shows only its tasks. -->
+            <div class="side-section" id="area-list">
+                <p class="side-label" lang="en">YOUR TASKS</p>
                 <button type="button" class="area-link" data-category="Work" aria-pressed="false">
                     <span class="area-dot category-work" aria-hidden="true"></span>
                     <span>العمل</span>
@@ -253,12 +254,20 @@
                     <div class="form-details">
                         <label class="field">
                             <span>Area</span>
+                            <!-- Areas you created yourself are added before "+ New area…" by script.js -->
                             <select id="category-input">
                                 <option value="Work">Work</option>
                                 <option value="Ministry">Ministry &amp; Service</option>
                                 <option value="Personal" selected>Personal</option>
                                 <option value="Home">Home</option>
+                                <option value="__new">+ New area…</option>
                             </select>
+                        </label>
+
+                        <!-- Only shown when you pick "+ New area…" -->
+                        <label class="field new-area-field" id="new-area-field" hidden>
+                            <span>New area name</span>
+                            <input type="text" id="new-area-input" maxlength="30" placeholder="e.g. Study" autocomplete="off" dir="auto">
                         </label>
 
                         <label class="field">

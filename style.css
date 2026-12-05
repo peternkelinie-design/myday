@@ -319,6 +319,19 @@ p {
 .area-dot.category-ministry { background-color: var(--bronze); }
 .area-dot.category-personal { background-color: #D9DFD3; }
 .area-dot.category-home     { background-color: #8C8273; }
+/* Your own areas: an outlined diamond */
+.area-dot.category-custom   { background-color: transparent; border: 1.5px solid var(--sage); }
+
+/* "YOUR TASKS" and the English view names use Inter */
+.side-label:lang(en) {
+    font-family: "Inter", sans-serif;
+    font-size: 11px;
+    letter-spacing: 0.2em;
+}
+.side-nav:lang(en) .view-tab {
+    font-family: "Inter", sans-serif;
+    font-size: 14.5px;
+}
 
 .area-count {
     margin-inline-start: auto;  /* push to the far end */
@@ -1045,6 +1058,7 @@ button.danger:hover {
 .category-ministry { background-color: var(--ministry-bg); color: var(--ministry-text); border-color: transparent; }
 .category-personal { background-color: var(--personal-bg); color: var(--personal-text); border-color: transparent; }
 .category-home     { background-color: var(--home-bg);     color: var(--home-text);     border-color: transparent; }
+.category-custom   { background-color: var(--surface-2);   color: var(--text);          border-color: var(--sage); }
 
 .due.today   { background-color: var(--today-bg);   color: var(--today-text);   border-color: transparent; }
 .due.overdue { background-color: var(--overdue-bg); color: var(--overdue-text); border-color: transparent; }

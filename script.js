@@ -35,7 +35,9 @@ const filterButtons = document.querySelectorAll(".filter-btn");
 // The view buttons exist twice (sidebar + phone bottom bar), so we grab ALL of them.
 const viewTabs = document.querySelectorAll(".view-tab");
 const todayCounts = document.querySelectorAll(".tab-count");
-const areaLinks = document.querySelectorAll(".area-link");
+const areaList = document.getElementById("area-list");
+const newAreaField = document.getElementById("new-area-field");
+const newAreaInput = document.getElementById("new-area-input");
 const tasksHeading = document.getElementById("tasks-heading");
 
 const calendar = document.getElementById("calendar");
@@ -159,7 +161,10 @@ function loadTasks() {
                 text: task.text,
                 done: task.done,
                 // An unknown category falls back to "Personal" so nothing breaks
-                category: CATEGORY_LABELS[task.category] ? task.category : "Personal",
+                // Any area name is allowed now (yours too); an empty one becomes "Personal"
+                category: typeof task.category === "string" && task.category.trim() !== ""
+                    ? task.category.trim().slice(0, 30)
+                    : "Personal",
                 priority: PRIORITY_LABELS[task.priority] ? task.priority : "medium",
                 dueDate: task.dueDate || "",
                 dueTime: task.dueTime || "",
@@ -298,13 +303,14 @@ function getVisibleTasks() {
 // ---------- 6. Drawing the page ----------
 
 function renderTasks() {
+    refreshAreaOptions();   // your own areas, in both dropdowns
     toolbar.hidden = currentView !== "all";
     calendar.hidden = currentView !== "calendar";
 
     if (currentView === "all") {
         tasksHeading.textContent = currentCategory === "all"
             ? "All Tasks"
-            : CATEGORY_NAMES[currentCategory];
+            : areaName(currentCategory);
     } else if (currentView === "today") {
         tasksHeading.textContent = "Today";
     } else {
@@ -387,9 +393,96 @@ function updateStats() {
     statProgress.setAttribute("aria-valuenow", String(percent));
 }
 
-// The life areas in the sidebar: how many open tasks each has, and which is chosen.
+// ---------- Areas: the 4 main ones + any you create ----------
+const MAIN_AREAS = ["Work", "Ministry", "Personal", "Home"];
+
+// Your own areas = every area used by a task that isn't one of the 4 main ones.
+// (So when the last task of an area is deleted, the area disappears by itself.)
+function getCustomAreas() {
+    const found = [];
+    tasks.forEach(function (task) {
+        if (!MAIN_AREAS.includes(task.category) && !found.includes(task.category)) {
+            found.push(task.category);
+        }
+    });
+    return found;
+}
+
+// English name for the task list ("Ministry & Service", or your own name as you typed it)
+function areaName(category) {
+    return CATEGORY_NAMES[category] || category;
+}
+
+// Badge color: each main area has its own; your areas share one calm color.
+function areaClass(category) {
+    return MAIN_AREAS.includes(category) ? "category-" + category.toLowerCase() : "category-custom";
+}
+
+// Cleans up a typed area name, and reuses an existing area if it's the same name.
+// e.g. "  work " → "Work", "الخدمة" → "Ministry", "study" → "Study" (if "Study" exists)
+function matchArea(typed) {
+    const name = typed.replace(/\s+/g, " ").trim().slice(0, 30);
+    const lower = name.toLowerCase();
+    const main = MAIN_AREAS.find(function (key) {
+        return key.toLowerCase() === lower
+            || CATEGORY_NAMES[key].toLowerCase() === lower
+            || CATEGORY_LABELS[key] === name;
+    });
+    if (main) return main;
+    const existing = getCustomAreas().find(function (area) { return area.toLowerCase() === lower; });
+    return existing || name;
+}
+
+// Keeps both dropdowns (Quick Add "Area" and the filter) in step with your areas.
+function refreshAreaOptions() {
+    const custom = getCustomAreas();
+
+    // If the chosen filter area no longer exists, go back to "All areas".
+    if (currentCategory !== "all" && !MAIN_AREAS.includes(currentCategory) && !custom.includes(currentCategory)) {
+        currentCategory = "all";
+    }
+
+    [categoryInput, categoryFilter].forEach(function (select) {
+        const chosen = select.value;
+        select.querySelectorAll("option[data-custom]").forEach(function (option) { option.remove(); });
+        const newOption = select.querySelector('option[value="__new"]'); // only in Quick Add
+        custom.forEach(function (area) {
+            const option = new Option(area, area);
+            option.dataset.custom = "true";
+            select.insertBefore(option, newOption); // before "+ New area…", or at the end
+        });
+        const stillThere = [...select.options].some(function (option) { return option.value === chosen; });
+        select.value = stillThere ? chosen : (select === categoryFilter ? "all" : "Personal");
+    });
+    categoryFilter.value = currentCategory;
+}
+
+// The areas in the sidebar: your own areas are added under the 4 main ones,
+// then each shows how many open tasks it has, and which one is chosen.
 function updateAreas() {
-    areaLinks.forEach(function (link) {
+    areaList.querySelectorAll(".area-link.custom").forEach(function (link) { link.remove(); });
+    getCustomAreas().forEach(function (area) {
+        const link = document.createElement("button");
+        link.type = "button";
+        link.className = "area-link custom";
+        link.dataset.category = area;
+
+        const dot = document.createElement("span");
+        dot.className = "area-dot category-custom";
+        dot.setAttribute("aria-hidden", "true");
+
+        const name = document.createElement("span");
+        name.dir = "auto";
+        name.textContent = area;
+
+        const count = document.createElement("span");
+        count.className = "area-count";
+
+        link.append(dot, name, count);
+        areaList.appendChild(link);
+    });
+
+    areaList.querySelectorAll(".area-link").forEach(function (link) {
         const category = link.dataset.category;
         const open = tasks.filter(function (task) {
             return !task.done && task.category === category;
@@ -631,7 +724,7 @@ function createTaskElement(task) {
 
     const details = document.createElement("div");
     details.className = "task-details";
-    details.appendChild(createBadge(CATEGORY_NAMES[task.category], "category-" + task.category.toLowerCase()));
+    details.appendChild(createBadge(areaName(task.category), areaClass(task.category)));
     details.appendChild(createBadge(PRIORITY_LABELS[task.priority], "priority-badge"));
 
     if (task.dueDate) {
@@ -731,7 +824,7 @@ function renderCalendar() {
         chips.className = "day-chips";
         dayTasks.slice(0, 3).forEach(function (task) {
             const chip = document.createElement("span");
-            chip.className = "chip category-" + task.category.toLowerCase();
+            chip.className = "chip " + areaClass(task.category);
             if (task.done) chip.classList.add("done");
             chip.dir = "auto";
             chip.textContent = task.text;
@@ -801,13 +894,21 @@ function setCategory(category) {
     categoryFilter.value = category; // keep the dropdown in step
 }
 
-areaLinks.forEach(function (link) {
-    link.addEventListener("click", function () {
-        const chosen = link.dataset.category;
-        const alreadyChosen = currentView === "all" && currentCategory === chosen;
-        setCategory(alreadyChosen ? "all" : chosen);
-        showView("all");
-    });
+// One listener for the whole list, so areas added later work too.
+areaList.addEventListener("click", function (event) {
+    const link = event.target.closest(".area-link");
+    if (!link) return;
+    const chosen = link.dataset.category;
+    const alreadyChosen = currentView === "all" && currentCategory === chosen;
+    setCategory(alreadyChosen ? "all" : chosen);
+    showView("all");
+});
+
+// Quick Add: choosing "+ New area…" shows a box to type the new area's name.
+categoryInput.addEventListener("change", function () {
+    const isNew = categoryInput.value === "__new";
+    newAreaField.hidden = !isNew;
+    if (isNew) newAreaInput.focus();
 });
 
 // The "إضافة" button in the phone's bottom bar: jump to the add box.
@@ -860,6 +961,16 @@ taskForm.addEventListener("submit", function (event) {
     const text = taskInput.value.trim();
     if (text === "") return;
 
+    // Which area: one from the list, or a new one you typed
+    let category = categoryInput.value;
+    if (category === "__new") {
+        if (newAreaInput.value.trim() === "") {
+            newAreaInput.focus(); // the new area needs a name first
+            return;
+        }
+        category = matchArea(newAreaInput.value);
+    }
+
     let dueDate = dueInput.value;
     if (timeInput.value !== "" && dueDate === "") {
         dueDate = todayString();
@@ -872,7 +983,7 @@ taskForm.addEventListener("submit", function (event) {
         id: id,
         text: text,
         done: false,
-        category: categoryInput.value,
+        category: category,
         priority: priorityInput.value,
         dueDate: dueDate,
         dueTime: timeInput.value,
@@ -881,6 +992,13 @@ taskForm.addEventListener("submit", function (event) {
 
     saveTasks();
     renderTasks();
+
+    // The new area is now in the list: select it, and hide the "new area" box.
+    if (categoryInput.value === "__new") {
+        categoryInput.value = category;
+        newAreaInput.value = "";
+        newAreaField.hidden = true;
+    }
 
     taskInput.value = "";
     timeInput.value = "";
