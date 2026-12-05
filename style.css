@@ -53,6 +53,16 @@
     --today-bg: #F3E8DC;     --today-text: #7B5230;
     --overdue-bg: #F6E4DF;   --overdue-text: #8E3A2D;
 
+    /* The Daily Ascent mountain scene */
+    --sky-top: #E4E9DE;
+    --sky-bottom: #F8F6F0;
+    --scene-far: #C9D2C1;
+    --scene-mountain: #18352D;
+    --scene-shade: rgba(0, 0, 0, 0.16);
+    --scene-snow: #F4F1E9;
+    --scene-tree: #A4B39A;
+    --scene-sun: rgba(183, 131, 83, 0.22);
+
     /* Shape and spacing */
     --radius: 16px;
     --radius-md: 12px;
@@ -96,6 +106,15 @@
 
     --today-bg: rgba(183, 131, 83, 0.18);  --today-text: #E2B78C;
     --overdue-bg: rgba(213, 131, 114, 0.16); --overdue-text: #E9A595;
+
+    --sky-top: #1B2B23;
+    --sky-bottom: #121C18;
+    --scene-far: #24352C;
+    --scene-mountain: #2B4B40;
+    --scene-shade: rgba(0, 0, 0, 0.22);
+    --scene-snow: #DCD8CC;
+    --scene-tree: #5E7058;
+    --scene-sun: rgba(183, 131, 83, 0.28);
 
     --shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
     --shadow-hover: 0 6px 18px rgba(0, 0, 0, 0.35);
@@ -365,6 +384,7 @@ input[type="text"],
 input[type="search"],
 input[type="date"],
 input[type="time"],
+textarea,
 select {
     padding: 10px 14px;
     font-size: 16px;          /* 16px stops iPhones from zooming in when you tap */
@@ -397,6 +417,7 @@ input[type="time"]::-webkit-date-and-time-value {
 /* Accessibility: a clear ring around whatever you reach with the Tab key */
 button:focus-visible,
 input:focus-visible,
+textarea:focus-visible,
 select:focus-visible {
     outline: none;
     border-color: var(--primary);
@@ -445,13 +466,38 @@ select:focus-visible {
     display: none;            /* only on phones */
 }
 
+/* The message of the day. text-align: right keeps it on the right
+   even when the sentence itself is English (left-to-right). */
+.greeting h1,
+.greeting-sub {
+    text-align: right;
+}
 .greeting h1 {
     font-size: 32px;
+    text-wrap: balance;   /* if a sentence needs 2 lines, split it evenly */
+}
+.greeting h1:lang(en) {
+    font-family: "Inter", sans-serif;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+}
+
+.greeting-sub {
+    margin-top: 2px;
+    font-family: var(--font-arabic);
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--bronze);
+}
+.greeting-sub:lang(en) {
+    font-family: "Inter", sans-serif;
+    font-size: 14px;
+    letter-spacing: 0.02em;
 }
 
 .today-line {
-    margin-top: 4px;
-    font-size: 15px;
+    margin-top: 6px;
+    font-size: 13.5px;
     font-weight: 600;
     color: var(--text-muted);
 }
@@ -511,6 +557,223 @@ select:focus-visible {
     border-radius: 999px;
     background-color: var(--sage);
     transition: width 0.4s ease;
+}
+
+
+/* ========== 7b. THE DAILY ASCENT (the stag's mountain journey) ========== */
+
+.ascent {
+    padding: 20px 22px 18px;
+}
+
+.ascent-head {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 14px;
+}
+
+.ascent-kicker {
+    font-family: "Inter", sans-serif;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.24em;
+    color: var(--bronze);
+    text-align: right;
+}
+
+.ascent-title {
+    font-size: 19px;
+}
+
+.ascent-score {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;   /* in RTL this is the LEFT edge */
+    line-height: 1.1;
+}
+
+.ascent-percent {
+    font-family: "Inter", sans-serif;
+    font-size: 34px;
+    font-weight: 700;
+    color: var(--primary);
+}
+
+.ascent-count {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-muted);
+}
+
+/* The picture box. The mountain is drawn wider than the box and simply gets cut at the edges. */
+.ascent-scene {
+    position: relative;
+    height: 250px;
+    border-radius: var(--radius-md);
+    overflow: hidden;
+    background-color: var(--sky-bottom);
+}
+
+.ascent-svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+}
+
+.sky-top    { stop-color: var(--sky-top); }
+.sky-bottom { stop-color: var(--sky-bottom); }
+.ascent-sun      { fill: var(--scene-sun); }
+.ascent-far      { fill: var(--scene-far); }
+.ascent-mountain { fill: var(--scene-mountain); }
+.ascent-shade    { fill: var(--scene-shade); }
+.ascent-snow     { fill: var(--scene-snow); }
+.ascent-trees    { fill: var(--scene-tree); }
+
+.flag-pole {
+    stroke: var(--scene-snow);
+    stroke-width: 2;
+    stroke-linecap: round;
+}
+.flag-cloth {
+    fill: var(--bronze);
+}
+
+/* The trail: a dotted ivory path, with the walked part drawn in bronze on top */
+.ascent-trail {
+    fill: none;
+    stroke: var(--scene-snow);
+    stroke-width: 2.5;
+    stroke-linecap: round;
+    stroke-dasharray: 1 7;
+    opacity: 0.75;
+}
+.ascent-progress {
+    fill: none;
+    stroke: var(--bronze);
+    stroke-width: 3.5;
+    stroke-linecap: round;
+}
+
+/* The 4 stations along the way (25%, 50%, 75% markers) */
+.ascent-station {
+    fill: var(--scene-mountain);
+    stroke: var(--scene-snow);
+    stroke-width: 2;
+    transition: fill 0.3s;
+}
+.ascent-station.reached {
+    fill: var(--bronze);
+    stroke: var(--ivory);
+}
+
+/* The stag medallion */
+.stag-pin  { fill: var(--bronze); }
+.stag-stem { stroke: var(--bronze); stroke-width: 2; stroke-linecap: round; }
+.stag-medal {
+    fill: var(--ivory);
+    stroke: var(--bronze);
+    stroke-width: 2;
+}
+.stag-mark {
+    color: var(--forest);
+}
+.stag-halo {
+    fill: none;
+    stroke: var(--bronze);
+    stroke-width: 2;
+    opacity: 0;
+    transform-box: fill-box;
+    transform-origin: center;
+}
+
+/* While walking: a very small up-and-down step */
+.ascent-stag.moving .stag-body {
+    animation: stag-step 0.45s ease-in-out infinite alternate;
+}
+@keyframes stag-step {
+    from { transform: translateY(0); }
+    to   { transform: translateY(-2.5px); }
+}
+
+/* A new milestone: one soft ring around the stag */
+.ascent.celebrate .stag-halo {
+    animation: stag-halo 1.6s ease-out 2;
+}
+@keyframes stag-halo {
+    from { opacity: 0.9; transform: scale(1); }
+    to   { opacity: 0;   transform: scale(1.7); }
+}
+
+/* At the summit the stag takes the flag's place, with a steady bronze ring */
+.ascent.is-summit .ascent-flag {
+    opacity: 0;
+}
+.ascent-flag {
+    transition: opacity 0.4s;
+}
+.ascent.is-summit .stag-medal {
+    stroke-width: 3;
+}
+
+/* The little "new milestone" label at the top of the picture */
+.ascent-milestone {
+    position: absolute;
+    top: 12px;
+    inset-inline-start: 12px;
+    margin: 0;
+    padding: 5px 12px;
+    border-radius: 999px;
+    background-color: var(--forest);
+    color: var(--ivory);
+    font-size: 13px;
+    font-weight: 700;
+    opacity: 0;
+    transform: translateY(-6px);
+    transition: opacity 0.35s, transform 0.35s;
+    pointer-events: none;
+}
+.ascent-milestone.show {
+    opacity: 1;
+    transform: translateY(0);
+}
+:root[data-theme="dark"] .ascent-milestone {
+    background-color: var(--ivory);
+    color: var(--charcoal);
+}
+
+.ascent-info {
+    margin-top: 14px;
+}
+
+.ascent-stage {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 4px 10px;
+    font-family: var(--font-arabic);
+    font-size: 17px;
+    font-weight: 800;
+    color: var(--text);
+}
+
+.ascent-stage-en {
+    font-family: "Inter", sans-serif;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.2em;
+    color: var(--sage);
+}
+:root:not([data-theme="dark"]) .ascent-stage-en {
+    color: #6F7F66;   /* darker sage so it stays readable on white */
+}
+
+.ascent-message {
+    margin-top: 2px;
+    font-size: 14.5px;
+    font-weight: 600;
 }
 
 
@@ -943,6 +1206,209 @@ button.danger:hover {
 }
 
 
+/* ========== 14a. The menu: profile + About AYYEL ========== */
+
+.menu-btn {
+    position: relative;
+}
+.menu-dot {
+    position: absolute;
+    top: 7px;
+    inset-inline-end: 7px;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background-color: var(--bronze);
+    border: 2px solid var(--surface);
+}
+
+.menu-dialog {
+    width: min(440px, calc(100% - 32px));
+    max-height: calc(100vh - 48px);
+    padding: 0;
+    border: none;
+    border-radius: var(--radius);
+    background-color: var(--surface);
+    color: var(--text);
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.25);
+    overflow-y: auto;
+}
+.menu-dialog[open] {
+    animation: slide-in 0.25s ease-out;
+}
+.menu-dialog::backdrop {
+    background-color: rgba(14, 22, 19, 0.5);
+}
+
+.menu-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 18px 20px 4px;
+}
+.menu-head h2 {
+    font-size: 20px;
+}
+
+.menu-section {
+    padding: 12px 20px 20px;
+}
+
+.profile-intro {
+    font-weight: 600;
+}
+
+.profile-name {
+    font-family: var(--font-arabic);
+    font-size: 22px;
+    font-weight: 800;
+    color: var(--text);
+}
+.profile-goal-label {
+    margin-top: 10px;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--bronze);
+}
+.profile-goal {
+    color: var(--text);
+    font-weight: 600;
+}
+.profile-goal.is-empty {
+    color: var(--text-muted);
+    font-weight: 400;
+}
+
+.profile-form {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+.profile-form input,
+.profile-form textarea {
+    width: 100%;
+}
+.profile-form textarea {
+    resize: vertical;
+    line-height: 1.6;
+}
+.field small {
+    font-weight: 400;
+}
+
+.profile-actions {
+    display: flex;
+    gap: 8px;
+    margin-top: 14px;
+}
+.profile-form .profile-actions {
+    margin-top: 2px;
+}
+
+.menu-note {
+    margin-top: 12px;
+    font-size: 12.5px;
+}
+
+/* "About AYYEL": a forest-green brand block, like the sidebar */
+.about {
+    background-color: var(--sidebar-bg);
+    color: var(--ivory);
+    padding-top: 20px;
+}
+.menu-label {
+    font-family: var(--font-arabic);
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--sage);
+    margin-bottom: 12px;
+}
+.about-brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+.about-mark {
+    width: 46px;
+    height: 46px;
+    color: var(--ivory);
+}
+.about-word {
+    font-family: var(--font-arabic);
+    font-size: 28px;
+    font-weight: 800;
+    color: var(--ivory);
+}
+.about-latin {
+    font-family: "Inter", sans-serif;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.32em;
+    color: var(--sage);
+}
+.about-tagline {
+    margin: 12px 0 10px;
+    font-family: "Inter", sans-serif;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.24em;
+    color: var(--bronze);
+    text-align: right;
+}
+.about-text {
+    margin-bottom: 8px;
+    font-size: 14.5px;
+    line-height: 1.8;
+    color: rgba(244, 241, 233, 0.85);
+}
+.about-pillars {
+    display: grid;
+    gap: 4px;
+    margin: 12px 0 0;
+    padding: 0;
+    list-style: none;
+    font-size: 14px;
+    color: rgba(244, 241, 233, 0.85);
+}
+.about-pillars strong {
+    color: var(--ivory);
+}
+.about-footer {
+    margin-top: 18px;
+    font-family: "Inter", sans-serif;
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.2em;
+    color: rgba(244, 241, 233, 0.45);
+    text-align: right;
+}
+
+
+/* ========== 14b. English sections ==========
+   The numbers, Quick Add, the task list and the phone's bottom bar are in English
+   (they have lang="en" in index.html). There we use Inter, the brand's English font. */
+
+.stats:lang(en),
+.capture:lang(en) h2,
+.tasks-panel:lang(en) h2,
+.tasks-panel:lang(en) h3,
+.filter-btn:lang(en),
+.bottom-nav:lang(en) button {
+    font-family: "Inter", sans-serif;
+}
+.capture:lang(en) h2,
+.tasks-panel:lang(en) h2 {
+    font-weight: 700;
+    letter-spacing: -0.01em;
+}
+
+/* An Arabic task inside the English list keeps its own direction,
+   but lines up on the same left edge as the rest of the list. */
+.tasks-panel[dir="ltr"] .task-text {
+    text-align: left;
+}
+
+
 /* ========== 15. Animations ========== */
 
 @keyframes slide-in {
@@ -1018,7 +1484,7 @@ button.danger:hover {
         grid-row: 2;
     }
     .greeting h1 {
-        font-size: 26px;
+        font-size: 25px;
     }
 
     /* The bottom bar */
@@ -1115,6 +1581,32 @@ button.danger:hover {
     }
     .stat-value {
         font-size: 24px;
+    }
+
+    /* The menu opens from the bottom of the screen, like a phone sheet */
+    .menu-dialog {
+        width: 100%;
+        max-width: 100%;
+        max-height: 90vh;
+        margin: auto 0 0;
+        border-radius: 20px 20px 0 0;
+    }
+    .about {
+        padding-bottom: calc(24px + env(safe-area-inset-bottom));
+    }
+
+    /* Daily Ascent: a shorter picture, same journey */
+    .ascent {
+        padding: 16px 14px 14px;
+    }
+    .ascent-scene {
+        height: 190px;
+    }
+    .ascent-percent {
+        font-size: 28px;
+    }
+    .ascent-title {
+        font-size: 17px;
     }
 
     .card {

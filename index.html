@@ -54,6 +54,7 @@
         <symbol id="i-chevron-left" viewBox="0 0 24 24"><path d="M14.5 6l-6 6 6 6"/></symbol>
         <symbol id="i-close" viewBox="0 0 24 24"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></symbol>
         <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4 4"/></symbol>
+        <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.8"/><path d="M4.5 20c.8-3.8 3.9-6 7.5-6s6.7 2.2 7.5 6"/></symbol>
     </svg>
 
     <div class="layout">
@@ -125,8 +126,10 @@
                     <span class="brand-word">أَيَّل</span>
                 </div>
 
+                <!-- The message of the day (changes every day), its translation, and the date -->
                 <div class="greeting">
-                    <h1 id="greeting">مرحباً</h1>
+                    <h1 id="greeting" lang="en" dir="ltr">Move with Purpose.</h1>
+                    <p id="greeting-sub" class="greeting-sub">تحرّك بهدف.</p>
                     <p id="today-line" class="today-line"></p>
                 </div>
 
@@ -139,101 +142,174 @@
                         <svg class="icon icon-moon" aria-hidden="true"><use href="#i-moon"/></svg>
                         <svg class="icon icon-sun" aria-hidden="true"><use href="#i-sun"/></svg>
                     </button>
+                    <!-- Opens the menu: your profile + "About AYYEL" -->
+                    <button type="button" id="menu-btn" class="icon-btn menu-btn" aria-label="ملفي الشخصي وعن أيّل" title="ملفي الشخصي" aria-haspopup="dialog">
+                        <svg class="icon" aria-hidden="true"><use href="#i-user"/></svg>
+                        <!-- A small bronze dot while you haven't created your profile yet -->
+                        <span class="menu-dot" id="menu-dot" hidden></span>
+                    </button>
                 </div>
             </header>
 
             <!-- ===== Daily briefing: numbers from your existing tasks ===== -->
-            <section class="stats" aria-label="ملخص اليوم">
+            <!-- lang="en" dir="ltr": this part is in English and reads left-to-right -->
+            <section class="stats" aria-label="Today's summary" lang="en" dir="ltr">
                 <div class="stat">
                     <span class="stat-value" id="stat-today">0</span>
-                    <span class="stat-label">مستحقة اليوم</span>
+                    <span class="stat-label">Due today</span>
                 </div>
                 <div class="stat">
                     <span class="stat-value" id="stat-overdue">0</span>
-                    <span class="stat-label">متأخرة</span>
+                    <span class="stat-label">Overdue</span>
                 </div>
                 <div class="stat">
                     <span class="stat-value" id="stat-left">0</span>
-                    <span class="stat-label">قيد التنفيذ</span>
+                    <span class="stat-label">In progress</span>
                 </div>
                 <div class="stat stat-progress">
                     <span class="stat-value" id="stat-progress-text">0%</span>
-                    <span class="stat-label">نسبة الإنجاز</span>
-                    <div class="progress" role="progressbar" aria-label="نسبة الإنجاز" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="stat-progress">
+                    <span class="stat-label">Completed</span>
+                    <div class="progress" role="progressbar" aria-label="Completed" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="stat-progress">
                         <div class="progress-bar" id="stat-progress-bar"></div>
                     </div>
                 </div>
             </section>
 
+            <!-- ===== THE DAILY ASCENT: the stag climbs as today's tasks get done ===== -->
+            <section class="card ascent" id="ascent" aria-labelledby="ascent-title">
+                <div class="ascent-head">
+                    <div>
+                        <p class="ascent-kicker" lang="en" dir="ltr">THE DAILY ASCENT</p>
+                        <h2 id="ascent-title" class="ascent-title">رحلة الصعود اليومية</h2>
+                    </div>
+                    <div class="ascent-score">
+                        <span class="ascent-percent" id="ascent-percent">0%</span>
+                        <span class="ascent-count" id="ascent-count"></span>
+                    </div>
+                </div>
+
+                <div class="ascent-scene">
+                    <!-- The mountain is drawn wider than the box, so it fills any screen width.
+                         The trail, stations and stag are placed by script.js. -->
+                    <svg id="ascent-svg" class="ascent-svg" viewBox="220 -30 420 270" preserveAspectRatio="xMidYMax meet" role="img" aria-label="رحلة الصعود اليومية">
+                        <defs>
+                            <linearGradient id="ascent-sky" x1="0" y1="0" x2="0" y2="1">
+                                <stop offset="0" class="sky-top"/>
+                                <stop offset="1" class="sky-bottom"/>
+                            </linearGradient>
+                        </defs>
+                        <rect x="-400" y="-80" width="1440" height="360" fill="url(#ascent-sky)"/>
+                        <circle class="ascent-sun" cx="575" cy="18" r="22"/>
+                        <path class="ascent-far" d="M-400 260L-400 210L-200 150L0 180L90 120L160 150L230 95L300 140L380 90L470 130L560 100L640 140L760 110L900 160L1040 130L1040 260Z"/>
+                        <path class="ascent-mountain" d="M-100 260L40 200L180 135L215 150L280 45L345 120L375 108L470 175L540 160L640 230L760 205L1040 250L1040 260Z"/>
+                        <path class="ascent-shade" d="M280 45L345 120L375 108L470 175L540 160L640 230L760 205L1040 250L1040 260L300 260Z"/>
+                        <path class="ascent-snow" d="M280 45L309 79L296 73L285 82L272 72L261 76Z"/>
+                        <g class="ascent-trees">
+                            <path d="M612 240l8-19 8 19z"/><path d="M626 240l6-14 6 14z"/>
+                            <path d="M520 240l7-17 7 17z"/><path d="M236 240l7-17 7 17z"/><path d="M250 240l5-12 5 12z"/>
+                        </g>
+                        <!-- The flag waits at the summit -->
+                        <g class="ascent-flag">
+                            <path class="flag-pole" d="M272 50V26"/>
+                            <path class="flag-cloth" d="M272 26L256 31L272 36Z"/>
+                        </g>
+                        <path id="ascent-trail" class="ascent-trail" d="M592 230C540 228 500 214 470 200C430 182 400 186 360 165C325 148 335 128 300 110C280 98 292 72 280 52"/>
+                        <path id="ascent-progress" class="ascent-progress" d="M592 230C540 228 500 214 470 200C430 182 400 186 360 165C325 148 335 128 300 110C280 98 292 72 280 52"/>
+                        <g id="ascent-stations"></g>
+                        <!-- The stag: the official logo inside an ivory medallion -->
+                        <g id="ascent-stag" class="ascent-stag" transform="translate(592 230)">
+                            <circle class="stag-pin" r="3.5"/>
+                            <path class="stag-stem" d="M0 -3V-9"/>
+                            <g transform="translate(0 -34)">
+                                <g class="stag-body">
+                                    <circle class="stag-halo" r="25"/>
+                                    <circle class="stag-medal" r="25"/>
+                                    <use href="#logo-stag" x="-18" y="-19" width="36" height="36" class="stag-mark"/>
+                                </g>
+                            </g>
+                        </g>
+                    </svg>
+                    <p class="ascent-milestone" id="ascent-milestone" aria-live="polite"></p>
+                </div>
+
+                <div class="ascent-info">
+                    <p class="ascent-stage">
+                        <span id="ascent-stage-ar">معسكر البداية</span>
+                        <span class="ascent-stage-en" id="ascent-stage-en" lang="en" dir="ltr">BASE CAMP</span>
+                    </p>
+                    <p class="ascent-message" id="ascent-message"></p>
+                </div>
+            </section>
+
             <!-- ===== Quick capture: add a new task ===== -->
-            <section class="card capture" id="capture" aria-labelledby="add-heading">
-                <h2 id="add-heading" class="card-title">إضافة سريعة</h2>
+            <section class="card capture" id="capture" aria-labelledby="add-heading" lang="en" dir="ltr">
+                <h2 id="add-heading" class="card-title">Quick Add</h2>
 
                 <form id="task-form">
-                    <label for="task-input" class="visually-hidden">مهمة جديدة</label>
-                    <input type="text" id="task-input" placeholder="ما الخطوة التالية؟" autocomplete="off">
+                    <label for="task-input" class="visually-hidden">New task</label>
+                    <!-- dir="auto": an Arabic task is written right-to-left automatically -->
+                    <input type="text" id="task-input" placeholder="What's your next step?" autocomplete="off" dir="auto">
 
                     <div class="form-details">
                         <label class="field">
-                            <span>المجال</span>
-                            <!-- The "value" stays in English so saved tasks keep working; the text is Arabic -->
+                            <span>Area</span>
                             <select id="category-input">
-                                <option value="Work">العمل</option>
-                                <option value="Ministry">الخدمة</option>
-                                <option value="Personal" selected>شخصي</option>
-                                <option value="Home">المنزل</option>
+                                <option value="Work">Work</option>
+                                <option value="Ministry">Ministry &amp; Service</option>
+                                <option value="Personal" selected>Personal</option>
+                                <option value="Home">Home</option>
                             </select>
                         </label>
 
                         <label class="field">
-                            <span>الأولوية</span>
+                            <span>Priority</span>
                             <select id="priority-input">
-                                <option value="high">عالية</option>
-                                <option value="medium" selected>متوسطة</option>
-                                <option value="low">منخفضة</option>
+                                <option value="high">High</option>
+                                <option value="medium" selected>Medium</option>
+                                <option value="low">Low</option>
                             </select>
                         </label>
 
                         <label class="field">
-                            <span>تاريخ الاستحقاق</span>
+                            <span>Due date</span>
                             <input type="date" id="due-input">
                         </label>
 
                         <label class="field">
-                            <span>وقت التذكير</span>
+                            <span>Reminder</span>
                             <input type="time" id="time-input">
                         </label>
 
                         <button type="submit" class="add-btn">
                             <svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg>
-                            <span>إضافة</span>
+                            <span>Add</span>
                         </button>
                     </div>
                 </form>
             </section>
 
             <!-- ===== Tasks ===== -->
-            <section class="tasks-panel" aria-labelledby="tasks-heading">
+            <section class="tasks-panel" aria-labelledby="tasks-heading" lang="en" dir="ltr">
 
                 <!-- Month calendar (Calendar view only) -->
                 <div id="calendar" class="card calendar" hidden>
                     <div class="calendar-header">
-                        <button type="button" id="prev-month" class="icon-btn small" aria-label="الشهر السابق">
-                            <svg class="icon" aria-hidden="true"><use href="#i-chevron-right"/></svg>
+                        <button type="button" id="prev-month" class="icon-btn small" aria-label="Previous month">
+                            <svg class="icon" aria-hidden="true"><use href="#i-chevron-left"/></svg>
                         </button>
                         <h3 id="calendar-title"></h3>
-                        <button type="button" id="next-month" class="icon-btn small" aria-label="الشهر التالي">
-                            <svg class="icon" aria-hidden="true"><use href="#i-chevron-left"/></svg>
+                        <button type="button" id="next-month" class="icon-btn small" aria-label="Next month">
+                            <svg class="icon" aria-hidden="true"><use href="#i-chevron-right"/></svg>
                         </button>
                     </div>
                     <div class="calendar-weekdays" aria-hidden="true">
-                        <span>أحد</span><span>إثنين</span><span>ثلاثاء</span><span>أربعاء</span><span>خميس</span><span>جمعة</span><span>سبت</span>
+                        <span>Sun</span><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span>
                     </div>
                     <div id="calendar-grid" class="calendar-grid"></div>
                 </div>
 
                 <div class="panel-head">
-                    <h2 id="tasks-heading">كل المهام</h2>
+                    <h2 id="tasks-heading">All Tasks</h2>
                     <p id="task-counter" aria-live="polite"></p>
                 </div>
 
@@ -241,54 +317,122 @@
                 <div id="toolbar" class="toolbar">
                     <div class="search-box">
                         <svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>
-                        <label for="search-input" class="visually-hidden">ابحث في المهام</label>
-                        <input type="search" id="search-input" placeholder="ابحث في مهامك…" autocomplete="off">
+                        <label for="search-input" class="visually-hidden">Search tasks</label>
+                        <input type="search" id="search-input" placeholder="Search your tasks…" autocomplete="off" dir="auto">
                     </div>
 
-                    <div class="status-filters" role="group" aria-label="عرض المهام">
-                        <button type="button" class="filter-btn active" data-status="all" aria-pressed="true">الكل</button>
-                        <button type="button" class="filter-btn" data-status="active" aria-pressed="false">الجارية</button>
-                        <button type="button" class="filter-btn" data-status="completed" aria-pressed="false">المنجزة</button>
+                    <div class="status-filters" role="group" aria-label="Show tasks">
+                        <button type="button" class="filter-btn active" data-status="all" aria-pressed="true">All</button>
+                        <button type="button" class="filter-btn" data-status="active" aria-pressed="false">Active</button>
+                        <button type="button" class="filter-btn" data-status="completed" aria-pressed="false">Completed</button>
                     </div>
 
-                    <label for="category-filter" class="visually-hidden">التصفية حسب المجال</label>
+                    <label for="category-filter" class="visually-hidden">Filter by area</label>
                     <select id="category-filter">
-                        <option value="all">كل المجالات</option>
-                        <option value="Work">العمل</option>
-                        <option value="Ministry">الخدمة</option>
-                        <option value="Personal">شخصي</option>
-                        <option value="Home">المنزل</option>
+                        <option value="all">All areas</option>
+                        <option value="Work">Work</option>
+                        <option value="Ministry">Ministry &amp; Service</option>
+                        <option value="Personal">Personal</option>
+                        <option value="Home">Home</option>
                     </select>
                 </div>
 
                 <ul id="task-list"></ul>
 
-                <p id="empty-message" class="empty-message">لا توجد مهام بعد. أضف أول مهمة من الأعلى!</p>
+                <p id="empty-message" class="empty-message">No tasks yet. Add your first step above!</p>
             </section>
         </main>
     </div>
 
     <!-- ===== Bottom bar (phones only) ===== -->
-    <nav class="bottom-nav" aria-label="التنقل السفلي">
+    <nav class="bottom-nav" aria-label="Main navigation" lang="en" dir="ltr">
         <button type="button" class="view-tab" data-view="today" aria-pressed="false">
             <svg class="icon" aria-hidden="true"><use href="#i-today"/></svg>
-            <span>اليوم</span>
+            <span>Today</span>
             <span class="tab-count" hidden></span>
         </button>
         <button type="button" class="view-tab active" data-view="all" aria-pressed="true">
             <svg class="icon" aria-hidden="true"><use href="#i-list"/></svg>
-            <span>المهام</span>
+            <span>Tasks</span>
         </button>
         <button type="button" class="view-tab" data-view="calendar" aria-pressed="false">
             <svg class="icon" aria-hidden="true"><use href="#i-calendar"/></svg>
-            <span>التقويم</span>
+            <span>Calendar</span>
         </button>
-        <!-- Jumps to the "quick capture" box and puts the cursor in it -->
+        <!-- Jumps to the "quick add" box and puts the cursor in it -->
         <button type="button" id="quick-add" class="quick-add">
             <svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg>
-            <span>إضافة</span>
+            <span>Add</span>
         </button>
     </nav>
+
+    <!-- ===== The menu: profile + About AYYEL =====
+         <dialog> is a built-in pop-up window: it closes with Escape and keeps keyboard focus inside. -->
+    <dialog id="menu-dialog" class="menu-dialog" aria-labelledby="menu-title">
+        <div class="menu-head">
+            <h2 id="menu-title">ملفي الشخصي</h2>
+            <button type="button" id="menu-close" class="icon-btn small" aria-label="إغلاق">
+                <svg class="icon" aria-hidden="true"><use href="#i-close"/></svg>
+            </button>
+        </div>
+
+        <section class="menu-section" aria-label="الملف الشخصي">
+            <!-- Shown once you have a profile -->
+            <div id="profile-view" hidden>
+                <p class="profile-name" id="profile-name" dir="auto"></p>
+                <p class="profile-goal-label">هدفي</p>
+                <p class="profile-goal" id="profile-goal" dir="auto"></p>
+                <div class="profile-actions">
+                    <button type="button" class="secondary" id="profile-edit">تعديل</button>
+                    <button type="button" class="danger" id="profile-delete">حذف الملف</button>
+                </div>
+            </div>
+
+            <!-- Shown to create or edit the profile -->
+            <form id="profile-form" class="profile-form">
+                <p class="profile-intro" id="profile-intro">أنشئ ملفك ليناديك أيّل باسمك.</p>
+                <label class="field">
+                    <span>اسمك</span>
+                    <input type="text" id="profile-name-input" maxlength="40" required autocomplete="given-name" dir="auto" placeholder="اكتب اسمك">
+                </label>
+                <label class="field">
+                    <span>هدفي <small>(اختياري)</small></span>
+                    <textarea id="profile-goal-input" maxlength="140" rows="2" dir="auto" placeholder="ما الذي تتحرك نحوه؟"></textarea>
+                </label>
+                <div class="profile-actions">
+                    <button type="submit">حفظ</button>
+                    <button type="button" class="secondary" id="profile-cancel" hidden>إلغاء</button>
+                </div>
+            </form>
+
+            <p class="menu-note">يُحفظ ملفك على هذا الجهاز فقط.</p>
+        </section>
+
+        <section class="menu-section about" aria-labelledby="about-heading">
+            <h3 id="about-heading" class="menu-label">عن أَيَّل</h3>
+            <div class="about-brand">
+                <svg class="about-mark" aria-hidden="true"><use href="#logo-stag"/></svg>
+                <div class="brand-text">
+                    <span class="about-word">أَيَّل</span>
+                    <span class="about-latin">AYYEL</span>
+                </div>
+            </div>
+            <p class="about-tagline" lang="en" dir="ltr">MOVE WITH PURPOSE.</p>
+            <p class="about-text">
+                أَيَّل رفيقك اليومي لتنظيم حياتك بهدوء ووضوح. يجمع مهام العمل والخدمة وحياتك الشخصية والبيت في مكان واحد،
+                ويحوّل كل مهمة تُنجزها إلى خطوة ثابتة نحو أرض أعلى.
+            </p>
+            <p class="about-text">
+                الأيّل يمشي بثبات على المرتفعات الصعبة. ومن هنا الفكرة: لا نطلب منك السرعة، بل الحركة بهدف، خطوة بعد خطوة.
+            </p>
+            <ul class="about-pillars">
+                <li><strong>ركّز</strong> على ما يهم اليوم.</li>
+                <li><strong>تحرّك</strong> بخطوات صغيرة وثابتة.</li>
+                <li><strong>أنجز</strong> واصعد يومًا بعد يوم.</li>
+            </ul>
+            <p class="about-footer" lang="en" dir="ltr">STEADY STEPS. HIGHER GROUND.</p>
+        </section>
+    </dialog>
 
     <!-- Reminder pop-ups ("toasts") appear here -->
     <div id="toast-area" class="toast-area" aria-live="assertive"></div>

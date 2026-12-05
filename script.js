@@ -59,20 +59,60 @@ const statProgressBar = document.getElementById("stat-progress-bar");
 const themeToggle = document.getElementById("theme-toggle");
 const notifyButton = document.getElementById("notify-btn");
 const greetingTitle = document.getElementById("greeting");
+const greetingSub = document.getElementById("greeting-sub");
 const todayLine = document.getElementById("today-line");
 const toastArea = document.getElementById("toast-area");
+
+// The Daily Ascent card
+const ascentCard = document.getElementById("ascent");
+const ascentSvg = document.getElementById("ascent-svg");
+const ascentTrail = document.getElementById("ascent-trail");
+const ascentProgress = document.getElementById("ascent-progress");
+const ascentStations = document.getElementById("ascent-stations");
+const ascentStag = document.getElementById("ascent-stag");
+const ascentPercent = document.getElementById("ascent-percent");
+const ascentCount = document.getElementById("ascent-count");
+const ascentStageAr = document.getElementById("ascent-stage-ar");
+const ascentStageEn = document.getElementById("ascent-stage-en");
+const ascentMessage = document.getElementById("ascent-message");
+const ascentMilestone = document.getElementById("ascent-milestone");
 
 // The names we save things under in the browser's storage. (Do NOT rename!)
 const STORAGE_KEY = "myday-tasks";
 const THEME_KEY = "myday-theme";
 const VIEW_KEY = "myday-view";
+// Remembers the highest milestone already celebrated TODAY (never touches tasks).
+const ASCENT_KEY = "myday-ascent";
+// Your profile: { name, goal }. Saved on this device only.
+const PROFILE_KEY = "myday-profile";
+
+// The menu (profile + About AYYEL)
+const menuButton = document.getElementById("menu-btn");
+const menuDot = document.getElementById("menu-dot");
+const menuDialog = document.getElementById("menu-dialog");
+const menuClose = document.getElementById("menu-close");
+const profileView = document.getElementById("profile-view");
+const profileNameText = document.getElementById("profile-name");
+const profileGoalText = document.getElementById("profile-goal");
+const profileEditButton = document.getElementById("profile-edit");
+const profileDeleteButton = document.getElementById("profile-delete");
+const profileForm = document.getElementById("profile-form");
+const profileIntro = document.getElementById("profile-intro");
+const profileNameInput = document.getElementById("profile-name-input");
+const profileGoalInput = document.getElementById("profile-goal-input");
+const profileCancelButton = document.getElementById("profile-cancel");
 
 // Arabic words, with Western digits (1, 2, 3) to match the Inter font.
 const LOCALE = "ar-EG-u-nu-latn";
 
-// Saved tasks keep English values ("Work"); these are the Arabic words we SHOW.
+// The task list, calendar and "Quick Add" are in English, so their dates use English too.
+const LIST_LOCALE = "en-US";
+
+// Saved tasks keep English values ("Work").
+// Arabic names are shown in the sidebar; English names in the task list.
 const CATEGORY_LABELS = { Work: "العمل", Ministry: "الخدمة", Personal: "شخصي", Home: "المنزل" };
-const PRIORITY_LABELS = { high: "أولوية عالية", medium: "أولوية متوسطة", low: "أولوية منخفضة" };
+const CATEGORY_NAMES = { Work: "Work", Ministry: "Ministry & Service", Personal: "Personal", Home: "Home" };
+const PRIORITY_LABELS = { high: "High priority", medium: "Medium priority", low: "Low priority" };
 
 
 // ---------- 2. The app's "state" (what we remember while the page is open) ----------
@@ -89,6 +129,8 @@ let currentView = loadSetting(VIEW_KEY, "all");
 if (!["all", "today", "calendar"].includes(currentView)) {
     currentView = "all";
 }
+
+let profile = loadProfile();     // null until you create one
 
 let calendarMonth = new Date();
 let selectedDate = todayString();
@@ -129,6 +171,20 @@ function loadTasks() {
     }
 }
 
+// Reads the saved profile. Anything broken or empty counts as "no profile".
+function loadProfile() {
+    try {
+        const saved = JSON.parse(localStorage.getItem(PROFILE_KEY) || "null");
+        if (saved && typeof saved.name === "string" && saved.name.trim() !== "") {
+            return {
+                name: saved.name.trim().slice(0, 40),
+                goal: typeof saved.goal === "string" ? saved.goal.trim().slice(0, 140) : ""
+            };
+        }
+    } catch (error) { /* ignore and start without a profile */ }
+    return null;
+}
+
 function saveSetting(key, value) {
     try {
         localStorage.setItem(key, value);
@@ -162,16 +218,16 @@ function parseDate(dateText) {
     return new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
 }
 
-// "2026-12-06" → "الأحد، 6 ديسمبر"
+// "2026-12-06" → "Sun, Dec 6"
 function formatDate(dateText) {
-    return parseDate(dateText).toLocaleDateString(LOCALE, { weekday: "long", month: "long", day: "numeric" });
+    return parseDate(dateText).toLocaleDateString(LIST_LOCALE, { weekday: "short", month: "short", day: "numeric" });
 }
 
-// "15:30" → "3:30 م"
+// "15:30" → "3:30 PM"
 function formatTime(timeText) {
     const parts = timeText.split(":");
     const date = new Date(2000, 0, 1, Number(parts[0]), Number(parts[1]));
-    return date.toLocaleTimeString(LOCALE, { hour: "numeric", minute: "2-digit" });
+    return date.toLocaleTimeString(LIST_LOCALE, { hour: "numeric", minute: "2-digit" });
 }
 
 function reminderMoment(task) {
@@ -187,14 +243,10 @@ function byDueDate(a, b) {
     return aKey < bKey ? -1 : aKey > bKey ? 1 : 0;
 }
 
-// Arabic counts change their word with the number:
-// 1 مهمة واحدة · 2 مهمتان · 3–10 مهام · 11+ مهمة
+// "1 task", "2 tasks", "no tasks"
 function countTasks(n) {
-    if (n === 0) return "لا مهام";
-    if (n === 1) return "مهمة واحدة";
-    if (n === 2) return "مهمتان";
-    if (n <= 10) return n + " مهام";
-    return n + " مهمة";
+    if (n === 0) return "no tasks";
+    return n + (n === 1 ? " task" : " tasks");
 }
 
 // Makes a small SVG icon from the icon library in index.html, e.g. createIcon("i-bell").
@@ -251,12 +303,12 @@ function renderTasks() {
 
     if (currentView === "all") {
         tasksHeading.textContent = currentCategory === "all"
-            ? "كل المهام"
-            : "مهام " + CATEGORY_LABELS[currentCategory];
+            ? "All Tasks"
+            : CATEGORY_NAMES[currentCategory];
     } else if (currentView === "today") {
-        tasksHeading.textContent = "اليوم";
+        tasksHeading.textContent = "Today";
     } else {
-        tasksHeading.textContent = "مهام " + formatDate(selectedDate);
+        tasksHeading.textContent = "Tasks on " + formatDate(selectedDate);
         renderCalendar();
     }
 
@@ -272,13 +324,14 @@ function renderTasks() {
     updateTodayCount();
     updateStats();
     updateAreas();
+    updateAscent();
     updateEmptyMessage(visibleTasks);
 }
 
 function updateCounter(visibleTasks) {
     if (currentView === "today") {
         const n = visibleTasks.length;
-        taskCounter.textContent = n === 0 ? "" : countTasks(n) + " لليوم أو متأخرة";
+        taskCounter.textContent = n === 0 ? "" : countTasks(n) + " due today or overdue";
         return;
     }
     if (currentView === "calendar") {
@@ -290,9 +343,9 @@ function updateCounter(visibleTasks) {
     if (tasks.length === 0) {
         taskCounter.textContent = "";
     } else if (left === 0) {
-        taskCounter.textContent = "أنجزت كل شيء. أحسنت!";
+        taskCounter.textContent = "All done. Well done!";
     } else {
-        taskCounter.textContent = "متبقٍ: " + countTasks(left);
+        taskCounter.textContent = countTasks(left) + " left";
     }
 }
 
@@ -349,6 +402,177 @@ function updateAreas() {
     });
 }
 
+// ---------- 6b. THE DAILY ASCENT ----------
+// Every task due TODAY that you finish moves the stag one step up the mountain.
+// Progress = finished tasks due today ÷ all tasks due today.
+// It is about today only, so a new day starts again at Base Camp
+// (old tasks stay exactly as they are).
+
+const ASCENT_STAGES = [
+    { en: "BASE CAMP",      ar: "معسكر البداية",    message: "كل رحلة تبدأ بخطوة واحدة." },
+    { en: "FIRST STEPS",    ar: "الخطوات الأولى",   message: "أنت تبني زخمك." },
+    { en: "ON THE RISE",    ar: "في منتصف الصعود",  message: "استمر. أنت تتقدم." },
+    { en: "HIGHER GROUND",  ar: "أرض أعلى",          message: "أنت أقرب مما تظن." },
+    { en: "SUMMIT REACHED", ar: "بلغت القمة",        message: "وصلت. بلغت القمة اليوم!" }
+];
+
+// 0–24% → 0, 25–49% → 1, 50–74% → 2, 75–99% → 3, 100% → 4
+function ascentStageFor(percent) {
+    if (percent >= 100) return 4;
+    if (percent >= 75) return 3;
+    if (percent >= 50) return 2;
+    if (percent >= 25) return 1;
+    return 0;
+}
+
+// Today's numbers, taken from the real tasks.
+function getAscentProgress() {
+    const today = todayString();
+    const dueToday = tasks.filter(function (task) { return task.dueDate === today; });
+    const done = dueToday.filter(function (task) { return task.done; }).length;
+    const total = dueToday.length;
+    // No tasks today = 0%, never "divide by zero"
+    const percent = total === 0 ? 0 : Math.round((done / total) * 100);
+    return { today: today, done: done, total: total, percent: percent };
+}
+
+const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+let ascentShownPercent = null;   // where the stag is drawn right now
+let ascentFrame = null;          // the running animation, so we can stop it
+let ascentCelebrateTimer = null;
+let ascentCelebratingStage = -1; // the milestone whose label is on screen (-1 = none)
+let ascentStationDots = [];
+
+// Places the stag (and the bronze "walked" line) at a percentage of the trail.
+function drawAscent(percent) {
+    const length = ascentTrail.getTotalLength();
+    const walked = length * percent / 100;
+    const point = ascentTrail.getPointAtLength(walked);
+    ascentStag.setAttribute("transform", "translate(" + point.x.toFixed(1) + " " + point.y.toFixed(1) + ")");
+    ascentProgress.style.strokeDasharray = length + " " + length;
+    ascentProgress.style.strokeDashoffset = String(length - walked);
+}
+
+// Draws the 25% / 50% / 75% stations once, exactly on the trail.
+function buildAscentStations() {
+    const length = ascentTrail.getTotalLength();
+    [0, 25, 50, 75].forEach(function (stop) {
+        const point = ascentTrail.getPointAtLength(length * stop / 100);
+        const dot = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+        dot.setAttribute("class", "ascent-station");
+        dot.setAttribute("cx", point.x.toFixed(1));
+        dot.setAttribute("cy", point.y.toFixed(1));
+        dot.setAttribute("r", "5");
+        dot.dataset.stop = stop;
+        ascentStations.appendChild(dot);
+        ascentStationDots.push(dot);
+    });
+}
+
+// Walks the stag along the trail from where it is to the new percentage.
+// Returns how long the walk takes (milliseconds).
+function moveStag(target) {
+    const from = ascentShownPercent === null ? 0 : ascentShownPercent;
+    ascentShownPercent = target;
+    if (ascentFrame) cancelAnimationFrame(ascentFrame);
+
+    if (prefersReducedMotion.matches || from === target) {
+        drawAscent(target);
+        ascentStag.classList.remove("moving");
+        return 0;
+    }
+
+    const duration = 500 + 1100 * Math.abs(target - from) / 100;
+    const start = performance.now();
+    ascentStag.classList.add("moving");
+
+    function step(now) {
+        const t = Math.min(1, (now - start) / duration);
+        const eased = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2; // smooth start and stop
+        drawAscent(from + (target - from) * eased);
+        if (t < 1) {
+            ascentFrame = requestAnimationFrame(step);
+        } else {
+            ascentFrame = null;
+            ascentStag.classList.remove("moving");
+        }
+    }
+    ascentFrame = requestAnimationFrame(step);
+    return duration;
+}
+
+function loadAscentMemory(today) {
+    try {
+        const saved = JSON.parse(localStorage.getItem(ASCENT_KEY) || "{}");
+        if (saved.date === today && typeof saved.level === "number") return saved;
+    } catch (error) { /* ignore and start fresh */ }
+    return { date: today, level: 0 };
+}
+
+// The short "new milestone" moment. Shown once per milestone per day.
+function celebrateMilestone(stageIndex, delay) {
+    clearTimeout(ascentCelebrateTimer);
+    ascentCelebrateTimer = setTimeout(function () {
+        const stage = ASCENT_STAGES[stageIndex];
+        ascentMilestone.textContent = stageIndex === 4
+            ? "بلغت القمة · SUMMIT REACHED"
+            : "محطة جديدة: " + stage.ar;
+        ascentMilestone.classList.add("show");
+        ascentCard.classList.remove("celebrate");
+        void ascentCard.offsetWidth;          // restart the ring animation
+        ascentCard.classList.add("celebrate");
+
+        ascentCelebrateTimer = setTimeout(function () {
+            ascentCelebratingStage = -1;
+            ascentMilestone.classList.remove("show");
+            ascentCard.classList.remove("celebrate");
+        }, 4000);
+    }, delay);
+}
+
+function updateAscent() {
+    if (ascentStationDots.length === 0) buildAscentStations();
+
+    const progress = getAscentProgress();
+    const stageIndex = ascentStageFor(progress.percent);
+    const stage = ASCENT_STAGES[stageIndex];
+
+    ascentPercent.textContent = progress.percent + "%";
+    ascentCount.textContent = progress.total === 0
+        ? "لا مهام اليوم"
+        : progress.done + " / " + progress.total + " مهام اليوم";
+    ascentStageAr.textContent = stage.ar;
+    ascentStageEn.textContent = stage.en;
+    ascentMessage.textContent = progress.total === 0
+        ? "لا مهام بتاريخ اليوم بعد. أضف مهمة لليوم وابدأ الصعود."
+        : stage.message;
+    ascentCard.classList.toggle("is-summit", stageIndex === 4);
+    ascentSvg.setAttribute("aria-label",
+        "الأيّل عند " + stage.ar + "، " + progress.percent + "% من مهام اليوم");
+
+    ascentStationDots.forEach(function (dot) {
+        dot.classList.toggle("reached", progress.total > 0 && progress.percent >= Number(dot.dataset.stop));
+    });
+
+    const walkTime = moveStag(progress.percent);
+
+    // A milestone is celebrated only the first time you reach it today,
+    // so refreshing the page or un-checking and re-checking doesn't repeat it.
+    const memory = loadAscentMemory(progress.today);
+    if (stageIndex > memory.level) {
+        memory.level = stageIndex;
+        saveSetting(ASCENT_KEY, JSON.stringify(memory));
+        ascentCelebratingStage = stageIndex;
+        celebrateMilestone(stageIndex, walkTime);
+    } else if (stageIndex < ascentCelebratingStage) {
+        // A task was un-checked while a milestone label was showing: take it down.
+        clearTimeout(ascentCelebrateTimer);
+        ascentCelebratingStage = -1;
+        ascentMilestone.classList.remove("show");
+        ascentCard.classList.remove("celebrate");
+    }
+}
+
 function updateEmptyMessage(visibleTasks) {
     if (visibleTasks.length > 0) {
         emptyMessage.hidden = true;
@@ -357,13 +581,13 @@ function updateEmptyMessage(visibleTasks) {
     emptyMessage.hidden = false;
 
     if (currentView === "today") {
-        emptyMessage.textContent = "لا شيء مستحق اليوم. يوم هادئ وخطوات ثابتة.";
+        emptyMessage.textContent = "Nothing due today. A calm day, steady steps.";
     } else if (currentView === "calendar") {
-        emptyMessage.textContent = "لا مهام في هذا اليوم. أضف مهمة من الأعلى، وتاريخها مضبوط بالفعل.";
+        emptyMessage.textContent = "No tasks on this day. Add one above: the due date is already set.";
     } else if (tasks.length === 0) {
-        emptyMessage.textContent = "لا توجد مهام بعد. أضف أول خطوة من الأعلى!";
+        emptyMessage.textContent = "No tasks yet. Add your first step above!";
     } else {
-        emptyMessage.textContent = "لا توجد مهام تطابق البحث أو التصفية.";
+        emptyMessage.textContent = "No tasks match your search or filters.";
     }
 }
 
@@ -379,7 +603,7 @@ function createBadge(text, className, iconName) {
 }
 
 // Builds ONE <li> for ONE task:
-// [checkbox] [text + details] [تعديل] [حذف]
+// [checkbox] [text + details] [Edit] [Delete]
 function createTaskElement(task) {
     const li = document.createElement("li");
     li.className = "task priority-" + task.priority;
@@ -389,7 +613,7 @@ function createTaskElement(task) {
     const checkbox = document.createElement("input");
     checkbox.type = "checkbox";
     checkbox.checked = task.done;
-    checkbox.setAttribute("aria-label", "تم الإنجاز: " + task.text);
+    checkbox.setAttribute("aria-label", "Mark as done: " + task.text);
     checkbox.addEventListener("change", function () {
         task.done = checkbox.checked;
         saveTasks();
@@ -402,49 +626,50 @@ function createTaskElement(task) {
     // textContent (not innerHTML) so typed text can never be treated as code.
     const text = document.createElement("span");
     text.className = "task-text";
+    text.dir = "auto"; // an Arabic task still reads right-to-left
     text.textContent = task.text;
 
     const details = document.createElement("div");
     details.className = "task-details";
-    details.appendChild(createBadge(CATEGORY_LABELS[task.category], "category-" + task.category.toLowerCase()));
+    details.appendChild(createBadge(CATEGORY_NAMES[task.category], "category-" + task.category.toLowerCase()));
     details.appendChild(createBadge(PRIORITY_LABELS[task.priority], "priority-badge"));
 
     if (task.dueDate) {
         const today = todayString();
-        const timePart = task.dueTime ? " الساعة " + formatTime(task.dueTime) : "";
-        let label = "مستحقة " + formatDate(task.dueDate) + timePart;
+        const timePart = task.dueTime ? " at " + formatTime(task.dueTime) : "";
+        let label = "Due " + formatDate(task.dueDate) + timePart;
         let className = "due";
 
         if (!task.done && task.dueDate < today) {
-            label = "متأخرة: " + formatDate(task.dueDate) + timePart;
+            label = "Overdue: " + formatDate(task.dueDate) + timePart;
             className = "due overdue";
         } else if (!task.done && task.dueDate === today) {
-            label = "اليوم" + timePart;
+            label = "Today" + timePart;
             className = "due today";
         }
         details.appendChild(createBadge(label, className, "i-calendar"));
     }
 
     if (task.dueTime && !task.done && !task.notified) {
-        details.appendChild(createBadge("تذكير مفعّل", "reminder", "i-bell"));
+        details.appendChild(createBadge("Reminder on", "reminder", "i-bell"));
     }
 
     main.append(text, details);
 
     const editButton = document.createElement("button");
     editButton.type = "button";
-    editButton.textContent = "تعديل";
+    editButton.textContent = "Edit";
     editButton.className = "secondary";
-    editButton.setAttribute("aria-label", "تعديل: " + task.text);
+    editButton.setAttribute("aria-label", "Edit: " + task.text);
     editButton.addEventListener("click", function () {
         startEditing(text, task);
     });
 
     const deleteButton = document.createElement("button");
     deleteButton.type = "button";
-    deleteButton.textContent = "حذف";
+    deleteButton.textContent = "Delete";
     deleteButton.className = "danger";
-    deleteButton.setAttribute("aria-label", "حذف: " + task.text);
+    deleteButton.setAttribute("aria-label", "Delete: " + task.text);
     deleteButton.addEventListener("click", function () {
         deleteButton.disabled = true;
         li.classList.add("task-leave");
@@ -471,7 +696,7 @@ function renderCalendar() {
     const month = calendarMonth.getMonth();
 
     calendarTitle.textContent = new Date(year, month, 1)
-        .toLocaleDateString(LOCALE, { month: "long", year: "numeric" });
+        .toLocaleDateString(LIST_LOCALE, { month: "long", year: "numeric" });
 
     const firstWeekday = new Date(year, month, 1).getDay();      // 0 = Sunday
     const daysInMonth = new Date(year, month + 1, 0).getDate();
@@ -495,7 +720,7 @@ function renderCalendar() {
         if (dateText === today) cell.classList.add("is-today");
         if (dateText === selectedDate) cell.classList.add("is-selected");
         cell.setAttribute("aria-pressed", String(dateText === selectedDate));
-        cell.setAttribute("aria-label", formatDate(dateText) + "، " + countTasks(dayTasks.length));
+        cell.setAttribute("aria-label", formatDate(dateText) + ", " + countTasks(dayTasks.length));
 
         const number = document.createElement("span");
         number.className = "day-number";
@@ -508,13 +733,14 @@ function renderCalendar() {
             const chip = document.createElement("span");
             chip.className = "chip category-" + task.category.toLowerCase();
             if (task.done) chip.classList.add("done");
+            chip.dir = "auto";
             chip.textContent = task.text;
             chips.appendChild(chip);
         });
         if (dayTasks.length > 3) {
             const more = document.createElement("span");
             more.className = "chip more";
-            more.textContent = "+" + (dayTasks.length - 3) + " أخرى";
+            more.textContent = "+" + (dayTasks.length - 3) + " more";
             chips.appendChild(more);
         }
         cell.appendChild(chips);
@@ -597,7 +823,8 @@ function startEditing(textElement, task) {
     editInput.type = "text";
     editInput.className = "edit-input";
     editInput.value = task.text;
-    editInput.setAttribute("aria-label", "تعديل المهمة");
+    editInput.setAttribute("aria-label", "Edit task");
+    editInput.dir = "auto";
 
     textElement.replaceWith(editInput);
     editInput.focus();
@@ -788,21 +1015,131 @@ themeToggle.addEventListener("click", function () {
 });
 
 
-// ---------- 14. Greeting with today's date ----------
+// ---------- 14. Message of the day, with today's date ----------
+// Instead of "Good morning", the top of the page shows one AYYEL message per day.
+// "Move with Purpose." is the brand signature (it stays in the sidebar);
+// these ones take turns, a new one each day.
+// Mostly English with the Arabic underneath; some days the Arabic leads.
+const DAILY_MESSAGES = [
+    { en: "Make Every Step Count.",          ar: "اجعل لكل خطوة قيمة." },
+    { en: "Focus. Move. Achieve.",           ar: "ركّز. تحرّك. أنجز." },
+    { en: "Small Steps. Big Progress.",      ar: "خطوات صغيرة، تقدم كبير." },
+    { en: "Your Next Move Matters.",         ar: "خطوتك القادمة تصنع الفرق." },
+    { en: "Keep Moving. Keep Growing.",      ar: "استمر في التقدم والنمو." },
+    { en: "The Heights Are Worth the Climb.", ar: "المرتفعات تستحق الصعود." },
+    { en: "A Steady Step. A Higher Goal.",   ar: "خطوة ثابتة.. وهدف أعلى.", arabicFirst: true }
+];
+
+// A number that goes up by 1 every day (days since 1 January 1970, local date).
+function dayNumber(date) {
+    return Math.floor(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) / 86400000);
+}
+
 function showGreeting() {
     const now = new Date();
-    const hour = now.getHours();
+    const day = dayNumber(now);
+    const message = DAILY_MESSAGES[day % DAILY_MESSAGES.length];
 
-    let greeting = "مساء الخير";
-    if (hour < 12) {
-        greeting = "صباح الخير";
-    } else if (hour < 18) {
-        greeting = "نهارك سعيد";
+    // Arabic leads on its own special line, and on one day out of every four.
+    const arabicFirst = message.arabicFirst || day % 4 === 3;
+    const main = arabicFirst ? { text: message.ar, lang: "ar", dir: "rtl" } : { text: message.en, lang: "en", dir: "ltr" };
+    const sub = arabicFirst ? { text: message.en, lang: "en", dir: "ltr" } : { text: message.ar, lang: "ar", dir: "rtl" };
+
+    greetingTitle.textContent = main.text;
+    greetingTitle.lang = main.lang;
+    greetingTitle.dir = main.dir;
+    greetingSub.textContent = sub.text;
+    greetingSub.lang = sub.lang;
+    greetingSub.dir = sub.dir;
+
+    // With a profile: "أهلاً، سارة · السبت، 5 ديسمبر 2026"
+    const dateText = now.toLocaleDateString(LOCALE, { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+    todayLine.textContent = profile ? "أهلاً، " + profile.name + " · " + dateText : dateText;
+}
+
+
+// ---------- 14b. The menu: your profile + About AYYEL ----------
+
+// Shows either your saved profile, or the form to create / edit it.
+function renderProfile(editing) {
+    const showForm = editing || !profile;
+    profileView.hidden = showForm;
+    profileForm.hidden = !showForm;
+    profileCancelButton.hidden = !profile;     // nothing to go back to without a profile
+    menuDot.hidden = profile !== null;         // the dot invites you to create one
+
+    if (profile) {
+        profileNameText.textContent = profile.name;
+        profileGoalText.textContent = profile.goal || "لم تحدد هدفًا بعد.";
+        profileGoalText.classList.toggle("is-empty", !profile.goal);
     }
 
-    greetingTitle.textContent = greeting;
-    todayLine.textContent = now.toLocaleDateString(LOCALE, { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+    if (showForm) {
+        profileIntro.textContent = profile ? "عدّل ملفك الشخصي." : "أنشئ ملفك ليناديك أيّل باسمك.";
+        profileNameInput.value = profile ? profile.name : "";
+        profileGoalInput.value = profile ? profile.goal : "";
+    }
 }
+
+function openMenu() {
+    renderProfile(false);
+    if (typeof menuDialog.showModal === "function") {
+        menuDialog.showModal();
+    } else {
+        menuDialog.setAttribute("open", ""); // very old browsers
+    }
+}
+
+function closeMenu() {
+    if (typeof menuDialog.close === "function") {
+        menuDialog.close();
+    } else {
+        menuDialog.removeAttribute("open");
+    }
+}
+
+menuButton.addEventListener("click", openMenu);
+menuClose.addEventListener("click", closeMenu);
+
+// Clicking the dark area outside the window closes it too.
+menuDialog.addEventListener("click", function (event) {
+    if (event.target === menuDialog) closeMenu();
+});
+
+profileEditButton.addEventListener("click", function () {
+    renderProfile(true);
+    profileNameInput.focus();
+});
+
+profileCancelButton.addEventListener("click", function () {
+    renderProfile(false);
+});
+
+profileForm.addEventListener("submit", function (event) {
+    event.preventDefault();
+    const name = profileNameInput.value.trim();
+    if (name === "") {
+        profileNameInput.focus();
+        return;
+    }
+    profile = { name: name.slice(0, 40), goal: profileGoalInput.value.trim().slice(0, 140) };
+    saveSetting(PROFILE_KEY, JSON.stringify(profile));
+    renderProfile(false);
+    showGreeting();
+});
+
+// Deletes only the profile (your name and goal). Tasks are not touched.
+profileDeleteButton.addEventListener("click", function () {
+    if (!window.confirm("حذف ملفك الشخصي؟ مهامك لن تتأثر.")) return;
+    try {
+        localStorage.removeItem(PROFILE_KEY);
+    } catch (error) {
+        console.warn("Could not delete profile:", error);
+    }
+    profile = null;
+    renderProfile(false);
+    showGreeting();
+});
 
 
 // ---------- 15. Install as an app (PWA) ----------
@@ -816,11 +1153,22 @@ if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
 // ---------- 16. Start the app ----------
 applyTheme(getStartingTheme());
 showGreeting();
+renderProfile(false);
 updateNotifyButton();
 showView(currentView);
 checkReminders();
 
-setInterval(checkReminders, 30000);
+// Every 30 seconds: check reminders, and notice when a new day has started
+// (then the greeting, "Today" and the Daily Ascent start fresh by themselves).
+let lastSeenDay = todayString();
+setInterval(function () {
+    checkReminders();
+    if (todayString() !== lastSeenDay) {
+        lastSeenDay = todayString();
+        showGreeting();
+        renderTasks();
+    }
+}, 30000);
 document.addEventListener("visibilitychange", function () {
     if (!document.hidden) {
         showGreeting(); // the day may have changed while the app was in the background
