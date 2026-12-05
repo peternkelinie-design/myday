@@ -201,6 +201,25 @@ select {
     transition: border-color 0.15s, box-shadow 0.15s;
 }
 
+/* iPhone fix: Safari draws date and time boxes its own way. They come out
+   too tall, empty-looking, and too wide (sticking out of the card).
+   "appearance: none" tells Safari to use OUR style instead. */
+input[type="date"],
+input[type="time"] {
+    -webkit-appearance: none;
+    appearance: none;
+    min-height: 44px;         /* same height as the other boxes */
+    min-width: 0;             /* allow the box to shrink to fit */
+    max-width: 100%;          /* never wider than its space */
+    box-sizing: border-box;
+}
+/* Line the chosen date / time up on the left, like normal text */
+input[type="date"]::-webkit-date-and-time-value,
+input[type="time"]::-webkit-date-and-time-value {
+    text-align: left;
+    min-height: 1.5em;
+}
+
 /* Accessibility: a clear ring around whatever you reach with the Tab key */
 button:focus-visible,
 input:focus-visible,
@@ -694,8 +713,8 @@ button.danger:hover {
 
     /* Each detail field shares the row; the button gets its own full row */
     .field {
-        flex: 1;
-        min-width: 120px;
+        flex: 1 1 calc(50% - 6px); /* two fields per row, side by side */
+        min-width: 0;              /* iPhone fix: lets the boxes shrink instead of sticking out */
     }
     .field select,
     .field input {
