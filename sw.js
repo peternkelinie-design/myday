@@ -13,7 +13,7 @@
 
 // Change this name if you ever want to throw away all old copies.
 // (Bumped for the AYYEL redesign, so phones download the new look.)
-const CACHE_NAME = "ayyel-v15";
+const CACHE_NAME = "ayyel-v16";
 
 // A separate box for the Google fonts (Cairo + Inter), so they also work offline.
 const FONT_CACHE = "ayyel-fonts";
@@ -83,8 +83,10 @@ self.addEventListener("fetch", function (event) {
     // Anything else from another website: leave it alone
     if (new URL(request.url).origin !== self.location.origin) return;
 
+    // cache: "no-cache" = always ask GitHub "is there a newer file?" instead of
+    // reusing the browser's short-term copy (GitHub lets browsers keep files ~10 minutes).
     event.respondWith(
-        fetch(request)
+        fetch(request.url, { cache: "no-cache", credentials: "same-origin" })
             .then(function (response) {
                 // Online: save a fresh copy, then use it
                 const copy = response.clone();
