@@ -280,6 +280,14 @@ function createIcon(name) {
 
 // ---------- 5. Choosing which tasks to show ----------
 
+// Does this task belong to the day chosen in the day strip?
+function matchesListDay(task) {
+    if (listDay === "all") return true;
+    if (listDay === "none") return task.dueDate === "";
+    if (listDay === "overdue") return !task.done && task.dueDate !== "" && task.dueDate < todayString();
+    return task.dueDate === listDay;
+}
+
 // The "Tasks" page: filters + the chosen day, sorted by time (earliest first).
 // While you search, the day is ignored, so you can find a task on any day.
 function getFilteredTasks() {
@@ -288,9 +296,7 @@ function getFilteredTasks() {
         if (currentStatus === "completed" && !task.done) return false;
         if (currentCategory !== "all" && task.category !== currentCategory) return false;
         if (searchText !== "") return task.text.toLowerCase().includes(searchText);
-        if (listDay === "none") return task.dueDate === "";
-        if (listDay !== "all") return task.dueDate === listDay;
-        return true;
+        return matchesListDay(task);
     }).sort(byDueDate);
 }
 
@@ -356,8 +362,13 @@ function renderTasks() {
 function listHeading() {
     let dayPart;
     if (searchText !== "") dayPart = "Search results";
-    else if (listDay === "all") dayPart = "All Tasks";
+    else if (listDay === "all") {
+        dayPart = currentStatus === "active" ? "In progress"
+            : currentStatus === "completed" ? "Completed"
+            : "All Tasks";
+    }
     else if (listDay === "none") dayPart = "No date";
+    else if (listDay === "overdue") dayPart = "Overdue";
     else if (listDay === todayString()) dayPart = "Today · " + formatDate(listDay);
     else dayPart = formatDate(listDay);
 
@@ -384,7 +395,8 @@ function renderDayStrip() {
         chip.type = "button";
         chip.className = "day-chip";
         if (value === today) chip.classList.add("is-today");
-        if (value === "all" || value === "none") chip.classList.add("day-chip-wide");
+        if (value === "all" || value === "none" || value === "overdue") chip.classList.add("day-chip-wide");
+        if (value === "overdue") chip.classList.add("day-chip-late");
         const isActive = value === listDay;
         chip.classList.toggle("active", isActive);
         chip.setAttribute("aria-pressed", String(isActive));
@@ -408,10 +420,18 @@ function renderDayStrip() {
     addChip("all", "Every", "All", "All tasks", false);
     addChip("none", "Tasks with", "No date", "Tasks with no date", false);
 
+    // "Overdue" only shows up when something is late (or you chose it).
+    const hasOverdue = tasks.some(function (task) {
+        return !task.done && task.dueDate !== "" && task.dueDate < today;
+    });
+    if (hasOverdue || listDay === "overdue") {
+        addChip("overdue", "Late", "Overdue", "Overdue tasks", hasOverdue);
+    }
+
     // If you picked a day far away (from a task's date), make sure it is in the strip.
     let first = shiftDate(today, -7);
     let last = shiftDate(today, 30);
-    if (listDay !== "all" && listDay !== "none") {
+    if (listDay !== "all" && listDay !== "none" && listDay !== "overdue") {
         if (listDay < first) first = listDay;
         if (listDay > last) last = listDay;
     }
@@ -459,7 +479,7 @@ function updateCounter(visibleTasks) {
     if (listDay !== "all" && searchText === "") {
         const dayTasks = tasks.filter(function (task) {
             if (currentCategory !== "all" && task.category !== currentCategory) return false;
-            return listDay === "none" ? task.dueDate === "" : task.dueDate === listDay;
+            return matchesListDay(task);
         });
         const dayLeft = dayTasks.filter(function (task) { return !task.done; }).length;
         const dayDone = dayTasks.length - dayLeft;
@@ -807,6 +827,8 @@ function updateEmptyMessage(visibleTasks) {
         emptyMessage.textContent = "No tasks on this day. Add one above: the due date is already set.";
     } else if (tasks.length === 0) {
         emptyMessage.textContent = "No tasks yet. Add your first step above!";
+    } else if (searchText === "" && listDay === "overdue") {
+        emptyMessage.textContent = "Nothing overdue. Well done!";
     } else if (searchText === "" && listDay === "none") {
         emptyMessage.textContent = "No tasks without a date here.";
     } else if (searchText === "" && listDay !== "all") {
@@ -901,7 +923,7 @@ function createTaskElement(task) {
     editButton.className = "secondary";
     editButton.setAttribute("aria-label", "Edit: " + task.text);
     editButton.addEventListener("click", function () {
-        startEditing(text, task);
+        startEditing(li, task);
     });
 
     const deleteButton = document.createElement("button");
@@ -994,25 +1016,96 @@ function isAppleMobile() {
         || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
 }
 
-function addToCalendar(task) {
-    const file = buildCalendarFile(task);
+// Chrome, Firefox or Edge on an iPhone (they block the direct "data:" trick that Safari allows)
+function isOtherIosBrowser() {
+    return /CriOS|FxiOS|EdgiOS/.test(navigator.userAgent);
+}
 
-    if (isAppleMobile()) {
-        // On iPhone, opening the file directly shows the "Add to Calendar" screen.
-        window.location.href = "data:text/calendar;charset=utf-8," + encodeURIComponent(file);
-        return;
-    }
-
-    // On a computer: download the file; opening it adds the event to your calendar app.
-    const blob = new Blob([file], { type: "text/calendar;charset=utf-8" });
+// Saves the calendar file to the device ("Downloads"); opening it adds the event.
+function downloadCalendarFile(task) {
+    const blob = new Blob([buildCalendarFile(task)], { type: "text/calendar;charset=utf-8" });
     const link = document.createElement("a");
     link.href = URL.createObjectURL(blob);
     link.download = "ayyel-task.ics";
     document.body.appendChild(link);
     link.click();
     link.remove();
-    setTimeout(function () { URL.revokeObjectURL(link.href); }, 1000);
+    setTimeout(function () { URL.revokeObjectURL(link.href); }, 4000);
 }
+
+// Apple Calendar: on iPhone (Safari or the installed app), opening the file directly
+// shows the "Add to Calendar" screen. Everywhere else, download the file.
+function addToAppleCalendar(task) {
+    if (isAppleMobile() && !isOtherIosBrowser()) {
+        window.location.href = "data:text/calendar;charset=utf-8," + encodeURIComponent(buildCalendarFile(task));
+        return;
+    }
+    downloadCalendarFile(task);
+}
+
+// Google Calendar: opens Google's "new event" page, already filled in.
+// (Google uses your own default notification, usually 30 minutes before.)
+function addToGoogleCalendar(task) {
+    let dates;
+    if (task.dueTime) {
+        const start = reminderMoment(task);
+        const end = new Date(start.getTime() + 30 * 60000);
+        dates = icsLocalTime(start) + "/" + icsLocalTime(end);
+    } else {
+        dates = icsDate(task.dueDate) + "/" + icsDate(shiftDate(task.dueDate, 1));
+    }
+    const params = new URLSearchParams({
+        action: "TEMPLATE",
+        text: task.text,
+        dates: dates,
+        details: "AYYEL · " + areaName(task.category) + " · " + PRIORITY_LABELS[task.priority]
+    });
+    try {
+        params.set("ctz", Intl.DateTimeFormat().resolvedOptions().timeZone);
+    } catch (error) { /* no time zone info: Google uses the account's own */ }
+    window.open("https://calendar.google.com/calendar/render?" + params.toString(), "_blank", "noopener");
+}
+
+// The little "which calendar?" window
+const calDialog = document.getElementById("cal-dialog");
+const calTaskText = document.getElementById("cal-task");
+let calTask = null;
+
+function addToCalendar(task) {
+    calTask = task;
+    const timePart = task.dueTime ? " at " + formatTime(task.dueTime) : "";
+    // Name on one line, date on the next (so Arabic and English don't get mixed up)
+    calTaskText.textContent = "";
+    const nameLine = document.createElement("span");
+    nameLine.className = "cal-task-name";
+    nameLine.dir = "auto";
+    nameLine.textContent = task.text;
+    const dateLine = document.createElement("span");
+    dateLine.textContent = formatDate(task.dueDate) + timePart;
+    calTaskText.append(nameLine, dateLine);
+    // Put the most likely choice first: Apple on iPhone/Mac, Google on Android.
+    const isAndroid = /Android/.test(navigator.userAgent);
+    calDialog.querySelector(".cal-body").insertBefore(
+        document.getElementById(isAndroid ? "cal-google" : "cal-apple"),
+        document.getElementById(isAndroid ? "cal-apple" : "cal-google")
+    );
+    calDialog.showModal();
+}
+
+function chooseCalendar(action) {
+    const task = calTask;
+    calDialog.close();
+    if (task) action(task);
+}
+
+document.getElementById("cal-apple").addEventListener("click", function () { chooseCalendar(addToAppleCalendar); });
+document.getElementById("cal-google").addEventListener("click", function () { chooseCalendar(addToGoogleCalendar); });
+document.getElementById("cal-file").addEventListener("click", function () { chooseCalendar(downloadCalendarFile); });
+document.getElementById("cal-close").addEventListener("click", function () { calDialog.close(); });
+// Tap outside the window to close it
+calDialog.addEventListener("click", function (event) {
+    if (event.target === calDialog) calDialog.close();
+});
 
 
 // ---------- 7. The month calendar ----------
@@ -1161,38 +1254,103 @@ quickAddButton.addEventListener("click", function () {
 });
 
 
-// ---------- 9. Editing a task's text ----------
-function startEditing(textElement, task) {
-    const editInput = document.createElement("input");
-    editInput.type = "text";
-    editInput.className = "edit-input";
-    editInput.value = task.text;
-    editInput.setAttribute("aria-label", "Edit task");
-    editInput.dir = "auto";
+// ---------- 9. Editing a task (text, date, time, area, priority) ----------
 
-    textElement.replaceWith(editInput);
-    editInput.focus();
+// A small labeled box for the edit form: <label><span>Date</span><input></label>
+function editField(labelText, control) {
+    const label = document.createElement("label");
+    label.className = "edit-field";
+    const caption = document.createElement("span");
+    caption.textContent = labelText;
+    label.append(caption, control);
+    return label;
+}
 
-    let finished = false;
-
-    function finishEditing(shouldSave) {
-        if (finished) return;
-        finished = true;
-
-        const newText = editInput.value.trim();
-        if (shouldSave && newText !== "") {
-            task.text = newText;
-            saveTasks();
-        }
-        renderTasks();
-    }
-
-    editInput.addEventListener("keydown", function (event) {
-        if (event.key === "Enter") finishEditing(true);
-        if (event.key === "Escape") finishEditing(false);
+// A copy of a Quick Add dropdown (without "+ New area…"), set to this task's value.
+function copySelect(source, value) {
+    const select = document.createElement("select");
+    Array.from(source.options).forEach(function (option) {
+        if (option.value === "__new") return;
+        select.appendChild(new Option(option.textContent, option.value));
     });
-    editInput.addEventListener("blur", function () {
-        finishEditing(true);
+    select.value = value;
+    return select;
+}
+
+function startEditing(li, task) {
+    li.classList.add("editing");
+    const main = li.querySelector(".task-main");
+
+    const form = document.createElement("form");
+    form.className = "edit-form";
+
+    const textInput = document.createElement("input");
+    textInput.type = "text";
+    textInput.className = "edit-input";
+    textInput.value = task.text;
+    textInput.maxLength = 200;
+    textInput.dir = "auto";
+    textInput.setAttribute("aria-label", "Task");
+
+    const dateInput = document.createElement("input");
+    dateInput.type = "date";
+    dateInput.value = task.dueDate;
+
+    const timeEdit = document.createElement("input");
+    timeEdit.type = "time";
+    timeEdit.value = task.dueTime;
+
+    const areaSelect = copySelect(categoryInput, task.category);
+    const prioritySelect = copySelect(priorityInput, task.priority);
+
+    const row1 = document.createElement("div");
+    row1.className = "edit-row";
+    row1.append(editField("Due date", dateInput), editField("Reminder", timeEdit));
+
+    const row2 = document.createElement("div");
+    row2.className = "edit-row";
+    row2.append(editField("Area", areaSelect), editField("Priority", prioritySelect));
+
+    const saveButton = document.createElement("button");
+    saveButton.type = "submit";
+    saveButton.textContent = "Save";
+    const cancelButton = document.createElement("button");
+    cancelButton.type = "button";
+    cancelButton.className = "secondary";
+    cancelButton.textContent = "Cancel";
+    const buttons = document.createElement("div");
+    buttons.className = "edit-buttons";
+    buttons.append(saveButton, cancelButton);
+
+    form.append(textInput, row1, row2, buttons);
+    main.replaceWith(form);
+    textInput.focus();
+
+    form.addEventListener("submit", function (event) {
+        event.preventDefault();
+        const newText = textInput.value.trim();
+        if (newText === "") {
+            textInput.focus();
+            return;
+        }
+        let newDate = dateInput.value;
+        if (timeEdit.value !== "" && newDate === "") newDate = todayString(); // a time needs a day
+
+        // A new date or time means a new reminder
+        if (newDate !== task.dueDate || timeEdit.value !== task.dueTime) task.notified = false;
+
+        task.text = newText;
+        task.dueDate = newDate;
+        task.dueTime = timeEdit.value;
+        task.category = areaSelect.value;
+        task.priority = prioritySelect.value;
+        saveTasks();
+        renderTasks();
+    });
+
+    cancelButton.addEventListener("click", function () { renderTasks(); });
+    form.addEventListener("keydown", function (event) {
+        if (event.key === "Escape") renderTasks();
     });
 }
 
@@ -1268,15 +1426,46 @@ categoryFilter.addEventListener("change", function () {
     renderTasks();
 });
 
+// All / Active / Completed
+function setStatus(status) {
+    currentStatus = status;
+    filterButtons.forEach(function (b) {
+        const isActive = b.dataset.status === status;
+        b.classList.toggle("active", isActive);
+        b.setAttribute("aria-pressed", String(isActive));
+    });
+}
+
 filterButtons.forEach(function (button) {
     button.addEventListener("click", function () {
-        currentStatus = button.dataset.status;
-        filterButtons.forEach(function (b) {
-            const isActive = b === button;
-            b.classList.toggle("active", isActive);
-            b.setAttribute("aria-pressed", String(isActive));
-        });
+        setStatus(button.dataset.status);
         renderTasks();
+    });
+});
+
+// The 4 summary boxes at the top: tap one to see exactly those tasks on the Tasks page.
+document.querySelectorAll(".stat[data-show]").forEach(function (box) {
+    box.addEventListener("click", function () {
+        const show = box.dataset.show;
+        // Start from a clean list: every area, no search.
+        setCategory("all");
+        searchText = "";
+        searchInput.value = "";
+
+        if (show === "today") {
+            listDay = todayString();
+            setStatus("active");
+        } else if (show === "overdue") {
+            listDay = "overdue";
+            setStatus("active");
+        } else if (show === "active") {
+            listDay = "all";
+            setStatus("active");
+        } else {
+            listDay = "all";
+            setStatus("completed");
+        }
+        showView("all");
     });
 });
 

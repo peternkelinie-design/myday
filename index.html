@@ -166,25 +166,26 @@
             <!-- ===== Daily briefing: numbers from your existing tasks ===== -->
             <!-- lang="en" dir="ltr": this part is in English and reads left-to-right -->
             <section class="stats" aria-label="Today's summary" lang="en" dir="ltr">
-                <div class="stat">
+                <!-- Each box is a button: tap it to see those tasks on the Tasks page -->
+                <button type="button" class="stat" data-show="today" aria-label="Show tasks due today">
                     <span class="stat-value" id="stat-today">0</span>
                     <span class="stat-label">Due today</span>
-                </div>
-                <div class="stat">
+                </button>
+                <button type="button" class="stat" data-show="overdue" aria-label="Show overdue tasks">
                     <span class="stat-value" id="stat-overdue">0</span>
                     <span class="stat-label">Overdue</span>
-                </div>
-                <div class="stat">
+                </button>
+                <button type="button" class="stat" data-show="active" aria-label="Show tasks in progress">
                     <span class="stat-value" id="stat-left">0</span>
                     <span class="stat-label">In progress</span>
-                </div>
-                <div class="stat stat-progress">
+                </button>
+                <button type="button" class="stat stat-progress" data-show="completed" aria-label="Show completed tasks">
                     <span class="stat-value" id="stat-progress-text">0%</span>
                     <span class="stat-label">Completed</span>
-                    <div class="progress" role="progressbar" aria-label="Completed" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="stat-progress">
-                        <div class="progress-bar" id="stat-progress-bar"></div>
-                    </div>
-                </div>
+                    <span class="progress" role="progressbar" aria-label="Completed" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="stat-progress">
+                        <span class="progress-bar" id="stat-progress-bar"></span>
+                    </span>
+                </button>
             </section>
 
             <!-- ===== THE DAILY ASCENT: the stag climbs as today's tasks get done ===== -->
@@ -391,6 +392,31 @@
 
     <!-- ===== The menu: profile + About AYYEL =====
          <dialog> is a built-in pop-up window: it closes with Escape and keeps keyboard focus inside. -->
+    <!-- ===== "Add to Calendar": pick which calendar app ===== -->
+    <dialog id="cal-dialog" class="menu-dialog cal-dialog" aria-labelledby="cal-title" lang="en" dir="ltr">
+        <div class="menu-head">
+            <h2 id="cal-title">Add to Calendar</h2>
+            <button type="button" id="cal-close" class="icon-btn small" aria-label="Close">
+                <svg class="icon" aria-hidden="true"><use href="#i-close"/></svg>
+            </button>
+        </div>
+        <div class="cal-body">
+            <p id="cal-task" class="cal-task"></p>
+            <button type="button" id="cal-apple" class="cal-choice">
+                <strong>Apple Calendar</strong>
+                <span>iPhone, iPad, Mac: with an alert at the task's time</span>
+            </button>
+            <button type="button" id="cal-google" class="cal-choice">
+                <strong>Google Calendar</strong>
+                <span>Android, or any phone with a Google account</span>
+            </button>
+            <button type="button" id="cal-file" class="cal-choice">
+                <strong>Calendar file (.ics)</strong>
+                <span>Outlook and other calendar apps: open the downloaded file</span>
+            </button>
+        </div>
+    </dialog>
+
     <dialog id="menu-dialog" class="menu-dialog" aria-labelledby="menu-title">
         <div class="menu-head">
             <h2 id="menu-title">ملفي الشخصي</h2>
