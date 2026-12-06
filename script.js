@@ -1033,9 +1033,17 @@ function downloadCalendarFile(task) {
     setTimeout(function () { URL.revokeObjectURL(link.href); }, 4000);
 }
 
-// Apple Calendar: on iPhone (Safari or the installed app), opening the file directly
-// shows the "Add to Calendar" screen. Everywhere else, download the file.
+// Apple Calendar on iPhone/iPad:
+//  1. Best: open "ayyel-event.ics". Our service worker (sw.js) builds it on the spot
+//     and sends it as a real calendar file, which every iPhone accepts.
+//  2. If the service worker isn't running yet: the older "data:" trick.
+// On a computer: download the file.
 function addToAppleCalendar(task) {
+    const file = buildCalendarFile(task);
+    if (isAppleMobile() && "serviceWorker" in navigator && navigator.serviceWorker.controller) {
+        window.location.href = "ayyel-event.ics?d=" + encodeURIComponent(file);
+        return;
+    }
     if (isAppleMobile() && !isOtherIosBrowser()) {
         window.location.href = "data:text/calendar;charset=utf-8," + encodeURIComponent(buildCalendarFile(task));
         return;

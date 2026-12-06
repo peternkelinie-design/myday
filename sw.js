@@ -13,7 +13,7 @@
 
 // Change this name if you ever want to throw away all old copies.
 // (Bumped for the AYYEL redesign, so phones download the new look.)
-const CACHE_NAME = "ayyel-v16";
+const CACHE_NAME = "ayyel-v17";
 
 // A separate box for the Google fonts (Cairo + Inter), so they also work offline.
 const FONT_CACHE = "ayyel-fonts";
@@ -62,6 +62,22 @@ self.addEventListener("fetch", function (event) {
     const request = event.request;
 
     if (request.method !== "GET") return;
+
+    // "Add to Calendar" (Apple): the app asks for "ayyel-event.ics?d=<the event>".
+    // There is no such file on GitHub: we build it right here, and send it back
+    // as a real calendar file. iPhones then show their "Add to Calendar" screen.
+    const url = new URL(request.url);
+    if (url.origin === self.location.origin && url.pathname.endsWith("/ayyel-event.ics")) {
+        const calendarText = url.searchParams.get("d") || "";
+        event.respondWith(new Response(calendarText, {
+            headers: {
+                "Content-Type": "text/calendar; charset=utf-8",
+                "Content-Disposition": 'inline; filename="ayyel-task.ics"',
+                "Cache-Control": "no-store"
+            }
+        }));
+        return;
+    }
 
     // Google fonts: "cache first". Font files never change, so once saved we reuse them.
     const host = new URL(request.url).hostname;
