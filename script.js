@@ -2268,7 +2268,9 @@ function openNote(note) {
     savedRange = null;
     addedImageIds = [];
     noteShapesLayer.innerHTML = "";
+    closeNoteMenu();
     noteDialog.showModal();
+    fitNoteToScreen();
     noteDialog.querySelector(".note-page").scrollTop = 0;
     // Shapes are drawn after the page is open, so they know how wide it is.
     noteShapes = cleanShapes(note ? note.shapes : []).map(function (s) { return Object.assign({}, s); });
@@ -2295,7 +2297,10 @@ function closeNote(askFirst) {
     deleteImages(addedImageIds.filter(function (id) { return keep.indexOf(id) === -1; }));
     addedImageIds = [];
     closeTray();
+    closeNoteMenu();
     noteDialog.close();
+    noteDialog.style.height = "";
+    noteDialog.style.top = "";
 }
 
 function placeCursorAtEnd() {
@@ -2384,7 +2389,7 @@ function insertIntoNote(html) {
 }
 
 function updateToolStates() {
-    noteDialog.querySelectorAll(".note-tool[data-cmd]").forEach(function (button) {
+    noteDialog.querySelectorAll("[data-cmd]").forEach(function (button) {
         let on = false;
         try { on = document.queryCommandState(button.dataset.cmd); } catch (error) { on = false; }
         button.classList.toggle("active", on);
@@ -2416,14 +2421,82 @@ function closeTray() {
     });
 }
 
-function trayButton(label, className, onPick) {
+function sheetButton(parent, label, className, onPick) {
     const button = document.createElement("button");
     button.type = "button";
     button.className = className;
     button.setAttribute("aria-label", label);
     button.addEventListener("click", onPick);
-    noteTray.appendChild(button);
+    parent.appendChild(button);
     return button;
+}
+
+// One row of the panel, with an optional small label above it
+function sheetRow(label, className) {
+    if (label) {
+        const p = document.createElement("p");
+        p.className = "sheet-label";
+        p.textContent = label;
+        noteTray.appendChild(p);
+    }
+    const row = document.createElement("div");
+    row.className = "sheet-row " + (className || "");
+    noteTray.appendChild(row);
+    return row;
+}
+
+// Text styles, like a phone notes app
+const NOTE_STYLES = [
+    { label: "Title",      block: "h1" },
+    { label: "Heading",    block: "h2" },
+    { label: "Subheading", block: "h3" },
+    { label: "Body",       block: "div" },
+    { label: "Monospaced", block: "pre" }
+];
+
+// The list the cursor is in right now (or null)
+function currentList() {
+    const selection = window.getSelection();
+    if (selection.rangeCount === 0) return null;
+    let node = selection.anchorNode;
+    if (node && node.nodeType === Node.TEXT_NODE) node = node.parentNode;
+    const list = node && node.closest ? node.closest("ul, ol") : null;
+    return list && noteEditor.contains(list) ? list : null;
+}
+
+// kind: "bullet", "dashed", "numbered" or "checklist". Tapping the same one again turns it off.
+function toggleList(kind) {
+    restoreCursor();
+    let list = currentList();
+    const wantNumbers = kind === "numbered";
+    const special = kind === "checklist" || kind === "dashed" ? kind : "";
+    const sameKind = list && (wantNumbers ? list.tagName === "OL"
+        : list.tagName === "UL" && (special ? list.classList.contains(special)
+            : !list.classList.contains("checklist") && !list.classList.contains("dashed")));
+    if (sameKind) {
+        document.execCommand(wantNumbers ? "insertOrderedList" : "insertUnorderedList");
+    } else {
+        if (!list || list.tagName !== (wantNumbers ? "OL" : "UL")) {
+            document.execCommand(wantNumbers ? "insertOrderedList" : "insertUnorderedList");
+            list = currentList();
+        }
+        if (list) {
+            list.classList.remove("checklist", "dashed");
+            if (special) list.classList.add(special);
+            if (!list.className) list.removeAttribute("class");
+        }
+    }
+    const selection = window.getSelection();
+    if (selection.rangeCount > 0) savedRange = selection.getRangeAt(0).cloneRange();
+}
+
+// Was the tap on the round checkbox at the start of the line?
+// (Arabic lines start on the right, English lines on the left.)
+function clickedOnCheckbox(item, x) {
+    const box = item.getBoundingClientRect();
+    const firstLetter = (item.textContent.match(/[A-Za-z؀-ۿ]/) || [""])[0];
+    const arabic = /[؀-ۿ]/.test(firstLetter);
+    return arabic ? x > box.right - 34 : x < box.left + 34;
 }
 
 function openTray(name) {
@@ -2439,66 +2512,133 @@ function openTray(name) {
     toolButton.classList.add("open");
     toolButton.setAttribute("aria-expanded", "true");
 
-    if (name === "bg") {
-        NOTE_COLORS.forEach(function (color) {
-            const button = trayButton(color.label + " note", "tray-swatch", function () {
-                setNoteColor(color.key);
-                noteTray.querySelectorAll(".tray-swatch").forEach(function (b) { b.classList.remove("chosen"); });
-                button.classList.add("chosen");
-            });
-            paintNote(button, color.key);
-            button.classList.toggle("chosen", color.key === noteColor);
-            button.title = color.label;
-        });
-    }
+    // Panel header: name + close
+    const head = document.createElement("div");
+    head.className = "sheet-head";
+    const heading = document.createElement("h3");
+    heading.textContent = { format: "Format", shape: "Shapes", bg: "Note color" }[name] || "";
+    head.appendChild(heading);
+    const close = sheetButton(head, "Close", "sheet-close", closeTray);
+    close.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17"/></svg>';
+    noteTray.appendChild(head);
 
-    if (name === "color") {
+    if (name === "format") {
+        // Title · Heading · Subheading · Body · Monospaced
+        const styles = sheetRow("", "styles");
+        NOTE_STYLES.forEach(function (style) {
+            const button = sheetButton(styles, style.label, "style-chip style-" + style.block, function () {
+                formatNote("formatBlock", "<" + style.block + ">");
+            });
+            button.textContent = style.label;
+        });
+
+        // B I U S   ·   lists   ·   indent
+        const marks = sheetRow("", "marks");
+        const group1 = document.createElement("div");
+        group1.className = "seg";
+        marks.appendChild(group1);
+        [["bold", "<b>B</b>", "Bold"], ["italic", "<i>I</i>", "Italic"],
+         ["underline", "<u>U</u>", "Underline"], ["strikeThrough", "<s>S</s>", "Strikethrough"]].forEach(function (m) {
+            const button = sheetButton(group1, m[2], "seg-btn", function () { formatNote(m[0]); });
+            button.dataset.cmd = m[0];
+            button.innerHTML = m[1];
+        });
+
+        const lists = sheetRow("", "marks");
+        const group2 = document.createElement("div");
+        group2.className = "seg";
+        lists.appendChild(group2);
+        [["bullet", "•", "Bullet list"], ["dashed", "–", "Dashed list"],
+         ["numbered", "1.", "Numbered list"], ["checklist", "◯", "Checklist"]].forEach(function (l) {
+            const button = sheetButton(group2, l[2], "seg-btn", function () { toggleList(l[0]); });
+            button.textContent = l[1];
+        });
+        const group3 = document.createElement("div");
+        group3.className = "seg";
+        lists.appendChild(group3);
+        [["outdent", "⇤", "Move left"], ["indent", "⇥", "Move right"]].forEach(function (m) {
+            const button = sheetButton(group3, m[2], "seg-btn", function () { formatNote(m[0]); });
+            button.textContent = m[1];
+        });
+
+        // Text color (also colors a selected shape)
+        const colors = sheetRow("Text color", "swatches");
         TEXT_COLORS.forEach(function (color) {
-            const button = trayButton("Text color " + color, "tray-swatch pen", function () {
+            const button = sheetButton(colors, "Text color " + color, "tray-swatch pen", function () {
                 setPenColor(color);
+                colors.querySelectorAll(".tray-swatch").forEach(function (b) { b.classList.remove("chosen"); });
+                button.classList.add("chosen");
                 if (selectedShape) {
-                    // A shape is selected: color the shape instead of the text
                     selectedShape.shape.color = color;
                     selectedShape.querySelector(".ink").setAttribute("stroke", color);
                 } else {
                     formatNote("foreColor", color);
                 }
+            });
+            button.style.setProperty("--pen", color);
+            button.classList.toggle("chosen", color === penColor);
+        });
+
+        const fonts = sheetRow("Font", "pills");
+        NOTE_FONTS.forEach(function (font) {
+            const button = sheetButton(fonts, "Font " + font.label, "tray-pill", function () {
+                formatNote("fontName", font.value);
+            });
+            button.textContent = font.sample;
+            button.style.fontFamily = '"' + font.value + '"';
+        });
+
+        const sizes = sheetRow("Size", "pills");
+        NOTE_SIZES.forEach(function (size) {
+            const button = sheetButton(sizes, "Size " + size.label, "tray-pill size-" + size.value, function () {
+                formatNote("fontSize", size.value);
+            });
+            button.textContent = size.label;
+        });
+        updateToolStates();
+    }
+
+    if (name === "shape") {
+        const hint = document.createElement("p");
+        hint.className = "sheet-hint";
+        hint.textContent = "Tap a shape to add it. Drag it to move, pull the dot to resize, ✕ to delete.";
+        noteTray.appendChild(hint);
+        const shapes = sheetRow("", "shapes");
+        NOTE_SHAPES.forEach(function (shape) {
+            const button = sheetButton(shapes, "Add " + shape.label, "tray-shape", function () {
                 closeTray();
+                addShape(shape.key);
+            });
+            button.innerHTML = shapeSvg(shape.key, "currentColor");
+            button.title = shape.label;
+        });
+        const colors = sheetRow("Shape color", "swatches");
+        TEXT_COLORS.forEach(function (color) {
+            const button = sheetButton(colors, "Shape color " + color, "tray-swatch pen", function () {
+                setPenColor(color);
+                colors.querySelectorAll(".tray-swatch").forEach(function (b) { b.classList.remove("chosen"); });
+                button.classList.add("chosen");
+                if (selectedShape) {
+                    selectedShape.shape.color = color;
+                    selectedShape.querySelector(".ink").setAttribute("stroke", color);
+                }
             });
             button.style.setProperty("--pen", color);
             button.classList.toggle("chosen", color === penColor);
         });
     }
 
-    if (name === "font") {
-        NOTE_FONTS.forEach(function (font) {
-            const button = trayButton("Font " + font.label, "tray-pill", function () {
-                formatNote("fontName", font.value);
-                closeTray();
+    if (name === "bg") {
+        const colors = sheetRow("", "swatches");
+        NOTE_COLORS.forEach(function (color) {
+            const button = sheetButton(colors, color.label + " note", "tray-swatch", function () {
+                setNoteColor(color.key);
+                colors.querySelectorAll(".tray-swatch").forEach(function (b) { b.classList.remove("chosen"); });
+                button.classList.add("chosen");
             });
-            button.textContent = font.sample;
-            button.style.fontFamily = '"' + font.value + '"';
-        });
-    }
-
-    if (name === "size") {
-        NOTE_SIZES.forEach(function (size) {
-            const button = trayButton("Size " + size.label, "tray-pill size-" + size.value, function () {
-                formatNote("fontSize", size.value);
-                closeTray();
-            });
-            button.textContent = size.label;
-        });
-    }
-
-    if (name === "shape") {
-        NOTE_SHAPES.forEach(function (shape) {
-            const button = trayButton("Add " + shape.label, "tray-shape", function () {
-                closeTray();
-                addShape(shape.key);
-            });
-            button.innerHTML = shapeSvg(shape.key, "currentColor");
-            button.title = shape.label;
+            paintNote(button, color.key);
+            button.classList.toggle("chosen", color.key === noteColor);
+            button.title = color.label;
         });
     }
 }
@@ -2697,7 +2837,7 @@ noteShapesLayer.addEventListener("pointercancel", endShapeDrag);
 // Tap anywhere else: the shape is no longer selected
 noteDialog.addEventListener("pointerdown", function (event) {
     if (!selectedShape) return;
-    if (event.target.closest(".float-shape") || event.target.closest(".note-tools, .note-tray")) return;
+    if (event.target.closest(".float-shape") || event.target.closest(".note-tools, #note-tray")) return;
     selectShape(null);
 });
 
@@ -2721,11 +2861,24 @@ window.addEventListener("resize", function () {
 noteDialog.querySelector(".note-tools").addEventListener("click", function (event) {
     const button = event.target.closest(".note-tool");
     if (!button) return;
+    closeNoteMenu();
     if (button.dataset.tray) openTray(button.dataset.tray);
-    if (button.dataset.cmd) {
-        closeTray();
-        formatNote(button.dataset.cmd);
+});
+
+// Checklist button: turns the line into a checklist (or back to normal text)
+document.getElementById("note-check-btn").addEventListener("click", function () {
+    closeTray();
+    toggleList("checklist");
+});
+
+// Table button: a small 3 × 3 table
+document.getElementById("note-table-btn").addEventListener("click", function () {
+    closeTray();
+    let rows = "";
+    for (let r = 0; r < 3; r++) {
+        rows += "<tr>" + "<td><br></td><td><br></td><td><br></td>" + "</tr>";
     }
+    insertIntoNote('<table class="note-table"><tbody>' + rows + "</tbody></table><div><br></div>");
 });
 
 // Tapping a tool should not take the cursor out of the note.
@@ -2756,7 +2909,13 @@ noteImageInput.addEventListener("change", function () {
 });
 
 // Tap a picture to select it; press Backspace/Delete to remove it.
+// Tap the circle in front of a checklist line to tick it.
 noteEditor.addEventListener("click", function (event) {
+    const item = event.target.closest("ul.checklist > li");
+    if (item && clickedOnCheckbox(item, event.clientX)) {
+        item.classList.toggle("done");
+        return;
+    }
     const thing = event.target.closest(".note-img");
     if (!thing) return;
     const range = document.createRange();
@@ -2767,8 +2926,8 @@ noteEditor.addEventListener("click", function (event) {
     savedRange = range.cloneRange();
 });
 
-noteForm.addEventListener("submit", function (event) {
-    event.preventDefault();
+// Saves the note. Returns false if the note is still empty (nothing to save).
+function saveCurrentNote() {
     const title = noteTitleInput.value.trim();
 
     // Save the note without the picture data (that is kept in the database).
@@ -2783,10 +2942,7 @@ noteForm.addEventListener("submit", function (event) {
                  y: Math.round(s.y), w: Math.round(s.w), h: Math.round(s.h) };
     });
 
-    if (title === "" && text === "" && !hasPictureOrShape) {
-        noteEditor.focus();   // nothing written yet
-        return;
-    }
+    if (title === "" && text === "" && !hasPictureOrShape) return false;
 
     const existing = notes.find(function (n) { return n.id === editingNoteId; });
     if (existing) {
@@ -2804,12 +2960,39 @@ noteForm.addEventListener("submit", function (event) {
         notes.push({ id: editingNoteId, title: title, html: html, text: text, color: noteColor, shapes: shapes, updated: Date.now() });
     }
     saveNotes();
-    closeNote(false);
     renderNotes();
-    showToast("Note saved", "i-note");
+    noteStartState = currentNoteState();
+    noteDeleteButton.hidden = false;
+    noteDialogTitle.textContent = "Edit note";
+    return true;
+}
+
+// ✓ Done: save, hide the keyboard and the panels, stay in the note
+noteForm.addEventListener("submit", function (event) {
+    event.preventDefault();
+    closeTray();
+    closeNoteMenu();
+    selectShape(null);
+    if (document.activeElement) document.activeElement.blur();
+    if (currentNoteState() !== noteStartState && saveCurrentNote()) {
+        showToast("Note saved", "i-note");
+    }
+});
+
+// ‹ Back: save automatically (like a phone notes app) and go back to the list
+function leaveNote() {
+    if (currentNoteState() !== noteStartState) saveCurrentNote();
+    closeNote(false);
+}
+document.getElementById("note-back").addEventListener("click", leaveNote);
+// The Esc key / back gesture does the same
+noteDialog.addEventListener("cancel", function (event) {
+    event.preventDefault();
+    leaveNote();
 });
 
 noteDeleteButton.addEventListener("click", function () {
+    closeNoteMenu();
     if (!confirm("Delete this note? This can't be undone.")) return;
     const note = notes.find(function (n) { return n.id === editingNoteId; });
     if (note) deleteImages(imageIdsIn(note.html));
@@ -2820,13 +3003,80 @@ noteDeleteButton.addEventListener("click", function () {
 });
 
 noteNewButton.addEventListener("click", function () { openNote(null); });
-document.getElementById("note-cancel").addEventListener("click", function () { closeNote(true); });
-document.getElementById("note-close").addEventListener("click", function () { closeNote(true); });
-// The phone's back gesture / Esc key: ask before losing changes
-noteDialog.addEventListener("cancel", function (event) {
-    event.preventDefault();
-    closeNote(true);
+
+
+// ---- Share ----
+document.getElementById("note-share").addEventListener("click", function () {
+    closeNoteMenu();
+    const title = noteTitleInput.value.trim();
+    const body = (noteEditor.innerText || "").replace(/​/g, "").replace(/\n{3,}/g, "\n\n").trim();
+    const text = title && body ? title + "\n\n" + body : (title || body);
+    if (text === "") {
+        showToast("Write something first, then share it.", "i-note");
+        return;
+    }
+    if (navigator.share) {
+        navigator.share({ title: title || "Note", text: text }).catch(function () {});
+    } else if (navigator.clipboard) {
+        navigator.clipboard.writeText(text).then(function () {
+            showToast("Note copied. Paste it anywhere.", "i-note");
+        }).catch(function () {});
+    }
 });
+
+
+// ---- The "…" menu: note color and delete ----
+const noteMenu = document.getElementById("note-menu");
+const noteMoreButton = document.getElementById("note-more");
+
+function closeNoteMenu() {
+    noteMenu.hidden = true;
+    noteMoreButton.setAttribute("aria-expanded", "false");
+}
+
+noteMoreButton.addEventListener("click", function () {
+    if (!noteMenu.hidden) {
+        closeNoteMenu();
+        return;
+    }
+    closeTray();
+    const holder = document.getElementById("note-menu-colors");
+    holder.innerHTML = "";
+    NOTE_COLORS.forEach(function (color) {
+        const button = sheetButton(holder, color.label + " note", "tray-swatch", function () {
+            setNoteColor(color.key);
+            holder.querySelectorAll(".tray-swatch").forEach(function (b) { b.classList.remove("chosen"); });
+            button.classList.add("chosen");
+        });
+        paintNote(button, color.key);
+        button.classList.toggle("chosen", color.key === noteColor);
+        button.title = color.label;
+    });
+    noteMenu.hidden = false;
+    noteMoreButton.setAttribute("aria-expanded", "true");
+});
+
+// Tap outside the menu: close it
+noteDialog.addEventListener("pointerdown", function (event) {
+    if (noteMenu.hidden) return;
+    if (event.target.closest("#note-menu, #note-more")) return;
+    closeNoteMenu();
+});
+
+
+// ---- Keep the tool bar just above the phone keyboard ----
+// On iPhone the keyboard covers the page instead of shrinking it,
+// so the note window is resized to the part of the screen you can see.
+function fitNoteToScreen() {
+    const view = window.visualViewport;
+    if (!view || !noteDialog.open) return;
+    noteDialog.style.height = view.height + "px";
+    noteDialog.style.top = view.offsetTop + "px";
+}
+if (window.visualViewport) {
+    window.visualViewport.addEventListener("resize", fitNoteToScreen);
+    window.visualViewport.addEventListener("scroll", fitNoteToScreen);
+}
 
 
 // ---------- 16. Start the app ----------

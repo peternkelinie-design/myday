@@ -1777,127 +1777,353 @@ button.danger:hover {
     width: 100%;
 }
 
-/* Top bar: close · title · Delete · Save */
+/* Top bar: ‹ back  ·  [share  …]  ·  ✓ done — round "glass" buttons */
 .note-top {
+    position: relative;
     display: flex;
     align-items: center;
     gap: 10px;
-    padding: calc(10px + env(safe-area-inset-top)) 16px 10px;
+    padding: calc(10px + env(safe-area-inset-top)) 16px 8px;
 }
-.note-top h2 {
+.nt-space {
     flex: 1;
-    margin: 0;
-    font-family: "Inter", sans-serif;
-    font-size: 17px;
-    font-weight: 700;
-    color: inherit;
 }
-.note-top .icon-btn {
-    color: inherit;
-    background-color: rgba(127, 127, 127, 0.14);
-    border-color: transparent;
+.nt-circle,
+.nt-pill,
+.nt-done {
+    height: 48px;
+    border-radius: 999px;
+    background-color: var(--surface);
+    color: var(--text);
+    border: 0;
+    box-shadow: 0 2px 14px rgba(0, 0, 0, 0.09), 0 0 0 1px rgba(0, 0, 0, 0.03);
 }
-.note-save {
-    padding: 9px 22px;
+.nt-circle {
+    width: 48px;
+    padding: 0;
+    display: grid;
+    place-items: center;
+}
+.nt-pill {
+    display: flex;
+    align-items: center;
+    padding: 0 6px;
+}
+.nt-pill button {
+    width: 46px;
+    height: 40px;
+    padding: 0;
+    display: grid;
+    place-items: center;
+    background: transparent;
+    color: var(--text);
+    border: 0;
     border-radius: 999px;
 }
-.note-delete {
-    padding: 9px 14px;
-    background-color: transparent;
-    border: 0;
+.nt-circle:hover,
+.nt-pill button:hover {
+    background-color: var(--surface-2);
+    color: var(--text);
+}
+.nt-done {
+    width: 48px;
+    padding: 0;
+    display: grid;
+    place-items: center;
+    background-color: var(--bronze);
+    color: #FFFFFF;
+}
+.nt-done:hover {
+    background-color: #A0703F;
+    color: #FFFFFF;
+}
+.note-top svg {
+    width: 24px;
+    height: 24px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+#note-more svg circle {
+    fill: currentColor;
+    stroke: none;
+}
+.nt-done svg {
+    stroke-width: 2.6;
 }
 
-/* The tool buttons: one row you can slide sideways on a phone */
-.note-tools {
-    display: flex;
-    gap: 6px;
-    padding: 4px 16px 10px;
-    overflow-x: auto;
-    scrollbar-width: none;
-    border-bottom: 1px solid rgba(127, 127, 127, 0.22);
+/* The "…" menu */
+.note-menu {
+    position: absolute;
+    top: calc(64px + env(safe-area-inset-top));
+    right: 16px;
+    z-index: 6;
+    width: min(290px, calc(100% - 32px));
+    padding: 14px;
+    border-radius: 20px;
+    background-color: var(--surface);
+    color: var(--text);
+    box-shadow: 0 12px 40px rgba(0, 0, 0, 0.18);
 }
-.note-tools::-webkit-scrollbar {
+.note-menu[hidden] {
     display: none;
 }
-.note-tool {
-    flex: 0 0 auto;
-    display: inline-flex;
-    flex-direction: column;
+.note-menu-label {
+    margin: 0 0 10px;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+}
+.note-menu-colors {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+.note-menu-colors .tray-swatch {
+    width: 34px;
+    height: 34px;
+}
+.note-menu-item {
+    display: flex;
     align-items: center;
-    justify-content: center;
-    gap: 2px;
-    min-width: 50px;
-    height: 54px;
-    padding: 4px 8px;
-    border-radius: var(--radius-md);
-    background-color: rgba(127, 127, 127, 0.12);
-    color: inherit;
-    border: 1px solid transparent;
-    font-family: "Inter", sans-serif;
-    font-size: 11px;
+    gap: 10px;
+    width: 100%;
+    margin-top: 14px;
+    padding: 12px;
+    border-radius: 12px;
+    background-color: var(--surface-2);
+    border: 0;
     font-weight: 600;
 }
-.note-tool > b,
-.note-tool > i,
-.note-tool > u {
-    font-size: 18px;
-    font-family: Georgia, serif;
-}
-.note-tool:hover {
-    background-color: rgba(127, 127, 127, 0.2);
-    color: inherit;
-}
-.note-tool.active,
-.note-tool.open {
-    background-color: var(--primary);
-    color: var(--on-primary);
-}
-.note-tool .icon {
+.note-menu-item svg {
     width: 20px;
     height: 20px;
     fill: none;
     stroke: currentColor;
     stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+.note-menu-item.danger-text,
+.note-menu-item.danger-text:hover {
+    color: #B23A3A;
+    background-color: rgba(178, 58, 58, 0.08);
+}
+.note-menu-item[hidden] {
+    display: none;
+}
+
+/* The floating tool bar at the bottom (a rounded pill, like a phone notes app) */
+.note-tools {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 2px;
+    margin: 6px 12px calc(10px + env(safe-area-inset-bottom));
+    padding: 6px 10px;
+    border-radius: 999px;
+    background-color: var(--surface);
+    color: var(--text);
+    box-shadow: 0 2px 16px rgba(0, 0, 0, 0.1), 0 0 0 1px rgba(0, 0, 0, 0.03);
+    width: calc(100% - 24px);
+    max-width: 560px;
+    align-self: center;
+}
+.note-tool {
+    flex: 1 1 0;
+    display: grid;
+    place-items: center;
+    height: 46px;
+    min-width: 0;
+    padding: 0;
+    border-radius: 999px;
+    background-color: transparent;
+    color: var(--text);
+    border: 0;
+}
+.note-tool:hover {
+    background-color: var(--surface-2);
+    color: var(--text);
+}
+.note-tool.open {
+    background-color: var(--primary);
+    color: var(--on-primary);
+}
+.note-tool svg {
+    width: 27px;
+    height: 27px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.7;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+.note-tool .tick {
+    stroke-width: 1.5;
+}
+.tool-aa {
+    font-family: "Inter", sans-serif;
+    font-size: 23px;
+    font-weight: 500;
+    line-height: 1;
 }
 .tool-swatch {
-    width: 20px;
-    height: 20px;
+    width: 24px;
+    height: 24px;
     border-radius: 50%;
     background-color: var(--note-bg, var(--surface));
     border: 2px solid currentColor;
 }
-.tool-a {
-    font-family: Georgia, serif;
-    font-size: 18px;
-    font-weight: 700;
-    line-height: 1;
-    border-bottom: 4px solid var(--pen, currentColor);
-}
-.tool-font {
-    font-family: Georgia, serif;
-    font-size: 17px;
-    line-height: 1;
-}
-.tool-size {
-    font-size: 18px;
-    font-weight: 700;
-    line-height: 1;
-}
-.tool-size small {
-    font-size: 11px;
-}
 
-/* The tray of choices under the tools */
-.note-tray {
+/* The panel that slides up above the tool bar (Format / Shapes / Note color) */
+.note-sheet {
+    max-height: 46%;
+    overflow-y: auto;
+    margin: 0 12px;
+    padding: 4px 16px 16px;
+    border-radius: 24px;
+    background-color: var(--surface);
+    color: var(--text);
+    box-shadow: 0 -4px 24px rgba(0, 0, 0, 0.1), 0 0 0 1px rgba(0, 0, 0, 0.03);
+    width: calc(100% - 24px);
+    max-width: 560px;
+    align-self: center;
+    animation: sheet-up 0.18s ease-out;
+}
+@keyframes sheet-up {
+    from { transform: translateY(14px); opacity: 0; }
+    to   { transform: none; opacity: 1; }
+}
+.note-sheet[hidden] {
+    display: none;
+}
+.sheet-head {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 0 8px;
+    background-color: var(--surface);
+}
+.sheet-head h3 {
+    margin: 0;
+    font-family: "Inter", sans-serif;
+    font-size: 17px;
+    font-weight: 700;
+}
+.sheet-close {
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    background-color: var(--surface-2);
+    color: var(--text-muted);
+    border: 0;
+}
+.sheet-close svg {
+    width: 18px;
+    height: 18px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2.2;
+    stroke-linecap: round;
+}
+.sheet-label {
+    margin: 12px 0 8px;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+}
+.sheet-hint {
+    margin: 0 0 10px;
+    font-size: 13px;
+    color: var(--text-muted);
+}
+.sheet-row {
     display: flex;
     flex-wrap: wrap;
     gap: 10px;
-    padding: 12px 16px;
-    background-color: rgba(127, 127, 127, 0.1);
-    border-bottom: 1px solid rgba(127, 127, 127, 0.22);
 }
-.note-tray[hidden] {
+.sheet-row + .sheet-row {
+    margin-top: 10px;
+}
+/* Title · Heading · Subheading · Body · Monospaced — one row you can slide */
+.sheet-row.styles {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    padding: 2px 0 4px;
+}
+.sheet-row.styles::-webkit-scrollbar {
     display: none;
+}
+.style-chip {
+    flex: 0 0 auto;
+    padding: 8px 14px;
+    border-radius: 12px;
+    background-color: var(--surface-2);
+    color: var(--text);
+    border: 1px solid var(--border);
+    font-family: "Inter", sans-serif;
+    font-weight: 500;
+    white-space: nowrap;
+}
+.style-chip:hover {
+    background-color: var(--border);
+    color: var(--text);
+}
+.style-h1 { font-size: 20px; font-weight: 800; }
+.style-h2 { font-size: 17px; font-weight: 700; }
+.style-h3 { font-size: 15px; font-weight: 700; }
+.style-div { font-size: 15px; }
+.style-pre { font-family: "Courier New", monospace; font-size: 14px; }
+/* Segmented button groups: B I U S, lists, indent */
+.sheet-row.marks {
+    flex-wrap: nowrap;
+}
+.seg {
+    flex: 1;
+    display: flex;
+    border-radius: 12px;
+    background-color: var(--surface-2);
+    border: 1px solid var(--border);
+    overflow: hidden;
+}
+.seg + .seg {
+    flex: 0 0 auto;
+}
+.seg-btn {
+    flex: 1;
+    min-width: 46px;
+    height: 44px;
+    padding: 0;
+    background: transparent;
+    color: var(--text);
+    border: 0;
+    border-radius: 0;
+    font-size: 19px;
+    font-family: Georgia, serif;
+}
+.seg-btn + .seg-btn {
+    border-inline-start: 1px solid var(--border);
+}
+.seg-btn:hover {
+    background-color: var(--border);
+    color: var(--text);
+}
+.seg-btn.active {
+    background-color: var(--bronze);
+    color: #FFFFFF;
 }
 .tray-swatch {
     width: 38px;
@@ -2023,6 +2249,97 @@ button.danger:hover {
 .note-editor ol {
     padding-inline-start: 1.4em;
     margin: 4px 0;
+}
+.note-editor li,
+.note-editor h1,
+.note-editor h2,
+.note-editor h3,
+.note-editor pre {
+    unicode-bidi: plaintext;
+    text-align: start;
+}
+/* Text styles from the Format panel */
+.note-editor h1 {
+    margin: 10px 0 4px;
+    font-size: 28px;
+    font-weight: 800;
+    line-height: 1.3;
+}
+.note-editor h2 {
+    margin: 10px 0 4px;
+    font-size: 22px;
+    font-weight: 700;
+    line-height: 1.35;
+}
+.note-editor h3 {
+    margin: 8px 0 2px;
+    font-size: 18px;
+    font-weight: 700;
+}
+.note-editor pre {
+    margin: 6px 0;
+    padding: 10px 12px;
+    border-radius: var(--radius-sm);
+    background-color: rgba(127, 127, 127, 0.12);
+    font-family: "Courier New", monospace;
+    font-size: 14px;
+    white-space: pre-wrap;
+}
+/* Dashed list */
+.note-editor ul.dashed {
+    list-style: none;
+}
+.note-editor ul.dashed > li::before {
+    content: "–";
+    margin: 0 8px;
+}
+/* Checklist: a round box at the start of each line, tap it to tick */
+.note-editor ul.checklist {
+    list-style: none;
+    padding-inline-start: 0;
+}
+.note-editor ul.checklist > li {
+    margin: 4px 0;
+}
+.note-editor ul.checklist > li::before {
+    content: "";
+    display: inline-block;
+    width: 20px;
+    height: 20px;
+    margin: 0 9px 0 2px;
+    vertical-align: -4px;
+    border: 2px solid rgba(127, 127, 127, 0.55);
+    border-radius: 50%;
+    box-sizing: border-box;
+    cursor: pointer;
+    font-size: 13px;
+    font-weight: 800;
+    line-height: 16px;
+    text-align: center;
+    color: #FFFFFF;
+}
+.note-editor ul.checklist > li.done::before {
+    content: "✓";
+    background-color: var(--bronze);
+    border-color: var(--bronze);
+}
+.note-editor ul.checklist > li.done {
+    opacity: 0.6;
+}
+/* Table */
+.note-table {
+    width: 100%;
+    margin: 10px 0;
+    border-collapse: collapse;
+    table-layout: fixed;
+}
+.note-table td {
+    padding: 8px 10px;
+    border: 1px solid rgba(127, 127, 127, 0.4);
+    vertical-align: top;
+    unicode-bidi: plaintext;
+    text-align: start;
+    overflow-wrap: anywhere;
 }
 .note-img {
     display: block;
@@ -2166,7 +2483,7 @@ button.danger:hover {
         padding-inline: 12px;
     }
     .note-tools {
-        padding-inline: 12px;
+        padding-inline: 6px;
     }
     .note-page {
         padding-inline: 16px;
