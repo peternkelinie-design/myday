@@ -46,6 +46,10 @@ const calendarTitle = document.getElementById("calendar-title");
 const calendarGrid = document.getElementById("calendar-grid");
 const prevMonthButton = document.getElementById("prev-month");
 const nextMonthButton = document.getElementById("next-month");
+const calSchedule = document.getElementById("cal-schedule");
+const calMonth = document.getElementById("cal-month");
+const calTodayButton = document.getElementById("cal-today");
+const calModeButtons = document.querySelectorAll(".cal-mode");
 
 const taskCounter = document.getElementById("task-counter");
 const taskList = document.getElementById("task-list");
@@ -329,6 +333,8 @@ function renderTasks() {
     // The "Tasks" page is a clean list: style.css hides the message, stats,
     // Daily Ascent and Quick Add while this class is on.
     document.body.classList.toggle("tasks-page", currentView === "all");
+    // The Calendar page: the calendar fills the page (no message, stats or Daily Ascent).
+    document.body.classList.toggle("calendar-page", currentView === "calendar");
     toolbar.hidden = currentView !== "all";
     calendar.hidden = currentView !== "calendar";
 
@@ -854,6 +860,7 @@ function createBadge(text, className, iconName) {
 function createTaskElement(task) {
     const li = document.createElement("li");
     li.className = "task priority-" + task.priority;
+    li.dataset.id = task.id;   // lets the calendar find this task in the list
     if (task.done) li.classList.add("done");
     if (task.id === newTaskId) li.classList.add("task-enter");
 
@@ -1116,9 +1123,228 @@ calDialog.addEventListener("click", function (event) {
 });
 
 
-// ---------- 7. The month calendar ----------
+// ---------- 7. The calendar: Day, Week or Month ----------
+
+// Which calendar layout you picked. Phones start on "Day" (a week is too wide for them).
+let calMode = loadSetting("myday-calmode", window.innerWidth < 600 ? "day" : "week");
+if (!["day", "week", "month"].includes(calMode)) calMode = "week";
+
+// Each area fills its task boxes with one solid color.
+// The 4 main areas use the brand colors (see --fill-* in style.css).
+// Areas you create get a color from this list, always the same one for the same name.
+const CUSTOM_FILLS = ["#3E5C76", "#7D5A7A", "#5E7D5B", "#8A6B3F", "#4F6D7A", "#6B5B95"];
+
+function areaFill(category) {
+    const key = category.toLowerCase();
+    if (MAIN_AREAS.includes(category)) {
+        return { bg: "var(--fill-" + key + ")", fg: "var(--fill-" + key + "-text)" };
+    }
+    let sum = 0;
+    for (let i = 0; i < category.length; i++) sum += category.charCodeAt(i);
+    return { bg: CUSTOM_FILLS[sum % CUSTOM_FILLS.length], fg: "#F4F1E9" };
+}
+
+function paintArea(element, category) {
+    const fill = areaFill(category);
+    element.style.backgroundColor = fill.bg;
+    element.style.color = fill.fg;
+}
+
+// "13:30" → 13
+function hourOf(timeText) {
+    return Number(timeText.split(":")[0]);
+}
+
+// "7 AM", "1 PM"
+function hourLabel(hour) {
+    return new Date(2000, 0, 1, hour).toLocaleTimeString(LIST_LOCALE, { hour: "numeric" });
+}
+
+// The 7 days (Sunday → Saturday) of the week that holds this date
+function weekDays(dateText) {
+    const start = shiftDate(dateText, -parseDate(dateText).getDay());
+    const days = [];
+    for (let i = 0; i < 7; i++) days.push(shiftDate(start, i));
+    return days;
+}
+
+// Picking a day: the list under the calendar follows, and so does Quick Add's date.
+function selectCalendarDay(dateText) {
+    selectedDate = dateText;
+    dueInput.value = dateText;
+    calendarMonth = parseDate(dateText);
+}
 
 function renderCalendar() {
+    calModeButtons.forEach(function (button) {
+        const isActive = button.dataset.mode === calMode;
+        button.classList.toggle("active", isActive);
+        button.setAttribute("aria-pressed", String(isActive));
+    });
+    calSchedule.hidden = calMode === "month";
+    calMonth.hidden = calMode !== "month";
+
+    if (calMode === "month") {
+        renderMonth();
+    } else {
+        renderSchedule();
+    }
+}
+
+// One task box in the Day/Week grid, filled with its area's color.
+function createCalendarCard(task) {
+    const card = document.createElement("button");
+    card.type = "button";
+    card.className = "cal-card";
+    if (task.done) card.classList.add("done");
+    paintArea(card, task.category);
+
+    const title = document.createElement("span");
+    title.className = "cal-card-title";
+    title.dir = "auto";
+    title.textContent = task.text;
+
+    const meta = document.createElement("span");
+    meta.className = "cal-card-meta";
+    meta.textContent = (task.dueTime ? formatTime(task.dueTime) + " · " : "") + areaName(task.category);
+
+    const status = document.createElement("span");
+    status.className = "cal-card-status";
+    status.textContent = task.done ? "✓ Done" : "● " + PRIORITY_LABELS[task.priority];
+
+    card.append(title, meta, status);
+    card.setAttribute("aria-label", task.text + ", " + meta.textContent + (task.done ? ", done" : ""));
+
+    // Tap a box: show that day's list below, and point at this task in it.
+    card.addEventListener("click", function () {
+        selectCalendarDay(task.dueDate);
+        renderTasks();
+        const item = taskList.querySelector('[data-id="' + task.id + '"]');
+        if (item) {
+            item.scrollIntoView({ behavior: "smooth", block: "center" });
+            item.classList.add("task-flash");
+            setTimeout(function () { item.classList.remove("task-flash"); }, 1600);
+        }
+    });
+    return card;
+}
+
+// An empty time slot: tap "+" to add a task right there (Quick Add gets the day and hour).
+function createEmptySlot(dateText, hour) {
+    const slot = document.createElement("button");
+    slot.type = "button";
+    slot.className = "cal-slot";
+    slot.setAttribute("aria-label", "Add a task on " + formatDate(dateText) + (hour === null ? "" : " at " + hourLabel(hour)));
+    slot.appendChild(createIcon("i-plus"));
+    slot.addEventListener("click", function () {
+        selectCalendarDay(dateText);
+        renderTasks();
+        timeInput.value = hour === null ? "" : String(hour).padStart(2, "0") + ":00";
+        captureCard.scrollIntoView({ behavior: "smooth", block: "center" });
+        taskInput.focus({ preventScroll: true });
+    });
+    return slot;
+}
+
+// Day and Week: a grid with the hours down the side and one column per day.
+function renderSchedule() {
+    const today = todayString();
+    const days = calMode === "day" ? [selectedDate] : weekDays(selectedDate);
+
+    // Title: "Saturday, December 12, 2026" or "Dec 6 – 12, 2026"
+    if (calMode === "day") {
+        calendarTitle.textContent = parseDate(selectedDate)
+            .toLocaleDateString(LIST_LOCALE, { weekday: "long", month: "long", day: "numeric", year: "numeric" });
+    } else {
+        const first = parseDate(days[0]);
+        const last = parseDate(days[6]);
+        const sameMonth = first.getMonth() === last.getMonth();
+        calendarTitle.textContent = first.toLocaleDateString(LIST_LOCALE, { month: "short", day: "numeric" })
+            + " – " + last.toLocaleDateString(LIST_LOCALE, sameMonth ? { day: "numeric" } : { month: "short", day: "numeric" })
+            + ", " + last.getFullYear();
+    }
+
+    // Which hours to show: 7 AM to 10 PM, stretched if a task is earlier or later.
+    const dayTasks = days.map(getTasksOn);
+    let firstHour = 7;
+    let lastHour = 22;
+    dayTasks.forEach(function (list) {
+        list.forEach(function (task) {
+            if (!task.dueTime) return;
+            firstHour = Math.min(firstHour, hourOf(task.dueTime));
+            lastHour = Math.max(lastHour, hourOf(task.dueTime));
+        });
+    });
+    const hasAllDay = dayTasks.some(function (list) {
+        return list.some(function (task) { return !task.dueTime; });
+    });
+
+    calSchedule.innerHTML = "";
+    const grid = document.createElement("div");
+    grid.className = "cal-grid cal-" + calMode;
+    grid.style.setProperty("--cal-days", days.length);
+
+    // Row 1: the day names
+    const corner = document.createElement("div");
+    corner.className = "cal-corner";
+    grid.appendChild(corner);
+    days.forEach(function (day) {
+        const head = document.createElement("button");
+        head.type = "button";
+        head.className = "cal-day-head";
+        if (day === today) head.classList.add("is-today");
+        if (day === selectedDate && calMode === "week") head.classList.add("is-selected");
+        const date = parseDate(day);
+        const week = document.createElement("span");
+        week.className = "cal-day-week";
+        week.textContent = date.toLocaleDateString(LIST_LOCALE, { weekday: "short" });
+        const num = document.createElement("span");
+        num.className = "cal-day-num";
+        num.textContent = date.getDate();
+        head.append(week, num);
+        head.setAttribute("aria-label", formatDate(day));
+        head.addEventListener("click", function () {
+            selectCalendarDay(day);
+            renderTasks();
+        });
+        grid.appendChild(head);
+    });
+
+    // One row: the label on the side, then a cell for each day.
+    function addRow(label, pickTasks, hour) {
+        const side = document.createElement("div");
+        side.className = "cal-time";
+        side.textContent = label;
+        grid.appendChild(side);
+
+        days.forEach(function (day, index) {
+            const cell = document.createElement("div");
+            cell.className = "cal-cell";
+            if (day === today) cell.classList.add("is-today");
+            const here = dayTasks[index].filter(pickTasks);
+            if (here.length === 0) {
+                cell.appendChild(createEmptySlot(day, hour));
+            } else {
+                here.forEach(function (task) { cell.appendChild(createCalendarCard(task)); });
+            }
+            grid.appendChild(cell);
+        });
+    }
+
+    if (hasAllDay) {
+        addRow("All day", function (task) { return !task.dueTime; }, null);
+    }
+    for (let hour = firstHour; hour <= lastHour; hour++) {
+        addRow(hourLabel(hour), function (task) {
+            return task.dueTime && hourOf(task.dueTime) === hour;
+        }, hour);
+    }
+
+    calSchedule.appendChild(grid);
+}
+
+// Month: one box per day, with colored task names inside.
+function renderMonth() {
     const year = calendarMonth.getFullYear();
     const month = calendarMonth.getMonth();
 
@@ -1158,7 +1384,8 @@ function renderCalendar() {
         chips.className = "day-chips";
         dayTasks.slice(0, 3).forEach(function (task) {
             const chip = document.createElement("span");
-            chip.className = "chip " + areaClass(task.category);
+            chip.className = "chip";
+            paintArea(chip, task.category);   // the whole chip in the area's color
             if (task.done) chip.classList.add("done");
             chip.dir = "auto";
             chip.textContent = task.text;
@@ -1182,13 +1409,30 @@ function renderCalendar() {
     }
 }
 
-prevMonthButton.addEventListener("click", function () {
-    calendarMonth = new Date(calendarMonth.getFullYear(), calendarMonth.getMonth() - 1, 1);
+// The arrows move by one day, one week or one month, depending on the layout.
+function moveCalendar(step) {
+    if (calMode === "month") {
+        calendarMonth = new Date(calendarMonth.getFullYear(), calendarMonth.getMonth() + step, 1);
+    } else {
+        selectCalendarDay(shiftDate(selectedDate, step * (calMode === "week" ? 7 : 1)));
+    }
+    renderTasks();
+}
+prevMonthButton.addEventListener("click", function () { moveCalendar(-1); });
+nextMonthButton.addEventListener("click", function () { moveCalendar(1); });
+
+calTodayButton.addEventListener("click", function () {
+    selectCalendarDay(todayString());
     renderTasks();
 });
-nextMonthButton.addEventListener("click", function () {
-    calendarMonth = new Date(calendarMonth.getFullYear(), calendarMonth.getMonth() + 1, 1);
-    renderTasks();
+
+calModeButtons.forEach(function (button) {
+    button.addEventListener("click", function () {
+        calMode = button.dataset.mode;
+        saveSetting("myday-calmode", calMode);
+        calendarMonth = parseDate(selectedDate);   // Month opens on the chosen day's month
+        renderTasks();
+    });
 });
 
 

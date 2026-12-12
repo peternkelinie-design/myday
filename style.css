@@ -50,6 +50,12 @@
     --personal-bg: #EAEFE6;  --personal-text: #46583F; --personal-dot: #A4B39A;
     --home-bg: #ECE7DD;      --home-text: #5B5146;     --home-dot: #8C8273;
 
+    /* Solid area colors for the calendar boxes (background / text) */
+    --fill-work: #18352D;      --fill-work-text: #F4F1E9;
+    --fill-ministry: #B78353;  --fill-ministry-text: #24170C;
+    --fill-personal: #A4B39A;  --fill-personal-text: #1C2719;
+    --fill-home: #7A7062;      --fill-home-text: #F4F1E9;
+
     --today-bg: #F3E8DC;     --today-text: #7B5230;
     --overdue-bg: #F6E4DF;   --overdue-text: #8E3A2D;
 
@@ -103,6 +109,9 @@
     --ministry-bg: rgba(183, 131, 83, 0.18); --ministry-text: #E2B78C; --ministry-dot: #D59E6B;
     --personal-bg: rgba(164, 179, 154, 0.10); --personal-text: #A4B39A; --personal-dot: #A4B39A;
     --home-bg: rgba(236, 232, 222, 0.08);  --home-text: #CFC6B6;     --home-dot: #B5AB99;
+
+    /* Forest green would vanish on the dark page, so Work uses a lighter green here */
+    --fill-work: #2F5A4C;      --fill-work-text: #F4F1E9;
 
     --today-bg: rgba(183, 131, 83, 0.18);  --today-text: #E2B78C;
     --overdue-bg: rgba(213, 131, 114, 0.16); --overdue-text: #E9A595;
@@ -1390,6 +1399,255 @@ button.danger:hover {
 }
 .chip.more {
     color: var(--text-muted);
+}
+
+/* --- Calendar header: arrows + title on one side, Today + Day/Week/Month on the other --- */
+.calendar-header {
+    flex-wrap: wrap;
+    gap: 10px;
+}
+.cal-nav {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+}
+.cal-nav h3 {
+    margin-inline-start: 6px;
+}
+.cal-controls {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+.cal-today-btn {
+    padding: 7px 14px;
+    min-height: 0;
+    font-size: 13.5px;
+    border-radius: var(--radius-sm);
+}
+.cal-modes {
+    display: flex;
+    background-color: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    padding: 3px;
+}
+.cal-mode {
+    background-color: transparent;
+    color: var(--text-muted);
+    padding: 6px 14px;
+    min-height: 0;
+    font-family: "Inter", sans-serif;
+    font-size: 13.5px;
+    border-radius: var(--radius-sm);
+}
+.cal-mode:hover {
+    background-color: var(--surface);
+    color: var(--text);
+}
+.cal-mode.active,
+.cal-mode.active:hover {
+    background-color: var(--primary);
+    color: var(--on-primary);
+}
+
+/* --- Day / Week: the time grid --- */
+.cal-schedule {
+    overflow-x: auto;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    -webkit-overflow-scrolling: touch;
+}
+.cal-grid {
+    display: grid;
+    grid-template-columns: 58px repeat(var(--cal-days), minmax(104px, 1fr));
+    min-width: min-content;
+}
+.cal-grid.cal-day {
+    grid-template-columns: 58px minmax(0, 1fr);
+}
+
+/* The hours column stays put while the week scrolls sideways */
+.cal-corner,
+.cal-time {
+    position: sticky;
+    left: 0;
+    z-index: 2;
+    background-color: var(--surface);
+    border-right: 1px solid var(--border);
+}
+.cal-time {
+    padding: 8px 8px 0 0;
+    text-align: right;
+    font-family: "Inter", sans-serif;
+    font-size: 11.5px;
+    font-weight: 600;
+    color: var(--text-muted);
+    border-top: 1px solid var(--border);
+    white-space: nowrap;
+}
+
+.cal-day-head {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    padding: 8px 4px;
+    min-height: 0;
+    background-color: var(--surface);
+    color: var(--text);
+    border-radius: 0;
+    border-left: 1px solid var(--border);
+    font-family: "Inter", sans-serif;
+}
+.cal-day-head:hover {
+    background-color: var(--surface-2);
+    color: var(--text);
+}
+.cal-day-week {
+    font-size: 11.5px;
+    font-weight: 600;
+    color: var(--text-muted);
+}
+.cal-day-num {
+    font-size: 18px;
+    font-weight: 700;
+    width: 32px;
+    height: 32px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 999px;
+}
+.cal-day-head.is-today .cal-day-num {
+    background-color: var(--primary);
+    color: var(--on-primary);
+}
+.cal-day-head.is-selected {
+    box-shadow: inset 0 -3px 0 var(--bronze);
+}
+
+.cal-cell {
+    min-height: 64px;
+    padding: 4px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    border-top: 1px solid var(--border);
+    border-left: 1px solid var(--border);
+    background-color: var(--surface);
+}
+.cal-cell.is-today {
+    background-color: var(--surface-2);
+}
+
+/* A task box: the whole box takes its area's color (set by script.js) */
+.cal-card {
+    flex: 1 0 auto;   /* grow to fill the cell, never squeeze (two tasks in one hour stack neatly) */
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 2px;
+    width: 100%;
+    min-height: 54px;
+    padding: 7px 9px;
+    text-align: start;
+    border-radius: var(--radius-sm);
+    font-family: var(--font);
+    font-weight: normal;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
+}
+.cal-card:hover {
+    filter: brightness(1.08);
+}
+.cal-card-title {
+    font-size: 13.5px;
+    font-weight: 700;
+    line-height: 1.35;
+    overflow-wrap: anywhere;
+}
+.cal-card-meta,
+.cal-card-status {
+    font-family: "Inter", sans-serif;
+    font-size: 11px;
+    line-height: 1.35;
+    opacity: 0.88;
+}
+.cal-card-status {
+    font-weight: 600;
+}
+.cal-card.done {
+    opacity: 0.5;
+}
+.cal-card.done .cal-card-title {
+    text-decoration: line-through;
+}
+
+/* An empty slot: a faint dashed box with "+", tap it to add a task at that hour */
+.cal-slot {
+    flex: 1;
+    width: 100%;
+    min-height: 54px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background-color: transparent;
+    color: var(--border);
+    border: 1.5px dashed transparent;
+    border-radius: var(--radius-sm);
+}
+.cal-slot .icon {
+    width: 18px;
+    height: 18px;
+    opacity: 0;
+}
+.cal-slot:hover,
+.cal-slot:focus-visible {
+    background-color: transparent;
+    border-color: var(--input-border);
+    color: var(--text-muted);
+}
+.cal-slot:hover .icon,
+.cal-slot:focus-visible .icon {
+    opacity: 1;
+}
+
+/* Phones have no "hover", so show the empty slots' "+" faintly all the time */
+@media (hover: none) {
+    .cal-slot {
+        border-color: var(--border);
+        color: var(--text-muted);
+    }
+    .cal-slot .icon {
+        opacity: 0.45;
+    }
+}
+
+/* After tapping a calendar box, its task in the list below glows for a moment */
+.task.task-flash {
+    box-shadow: 0 0 0 3px var(--bronze);
+    transition: box-shadow 0.3s ease;
+}
+
+/* --- The Calendar page: the calendar fills the page --- */
+.calendar-page .greeting,
+.calendar-page .stats,
+.calendar-page .ascent {
+    display: none;
+}
+.calendar-page .workspace {
+    max-width: 1280px;
+    display: flex;
+    flex-direction: column;
+}
+/* Quick Add moves under the calendar (and under the chosen day's list) */
+.calendar-page .capture {
+    order: 2;
+    margin-top: 24px;
+}
+.calendar-page .tasks-panel {
+    order: 1;
 }
 
 
