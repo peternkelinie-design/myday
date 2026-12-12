@@ -2063,6 +2063,7 @@ function loadNotes() {
                 html: typeof note.html === "string" ? note.html : textToHtml(text),
                 text: text,
                 color: NOTE_COLORS.some(function (c) { return c.key === note.color; }) ? note.color : "default",
+                shapes: Array.isArray(note.shapes) ? note.shapes : [],
                 updated: Number(note.updated) || Date.now()
             };
         });
@@ -2248,7 +2249,8 @@ function renderNotes() {
 
 // What the note looks like right now (to know if you changed anything)
 function currentNoteState() {
-    return noteTitleInput.value + "\u0000" + noteEditor.innerHTML + "\u0000" + noteColor;
+    return noteTitleInput.value + "\u0000" + noteEditor.innerHTML + "\u0000" + noteColor +
+        "\u0000" + JSON.stringify(noteShapes);
 }
 
 // Opens the full-screen note: empty for a new note, filled in for an existing one.
@@ -2265,8 +2267,13 @@ function openNote(note) {
     closeTray();
     savedRange = null;
     addedImageIds = [];
+    noteShapesLayer.innerHTML = "";
     noteDialog.showModal();
     noteDialog.querySelector(".note-page").scrollTop = 0;
+    // Shapes are drawn after the page is open, so they know how wide it is.
+    noteShapes = cleanShapes(note ? note.shapes : []).map(function (s) { return Object.assign({}, s); });
+    liftOldShapes();
+    redrawShapes();
     noteStartState = currentNoteState();
     if (note) {
         noteEditor.focus();
@@ -2449,7 +2456,13 @@ function openTray(name) {
         TEXT_COLORS.forEach(function (color) {
             const button = trayButton("Text color " + color, "tray-swatch pen", function () {
                 setPenColor(color);
-                formatNote("foreColor", color);
+                if (selectedShape) {
+                    // A shape is selected: color the shape instead of the text
+                    selectedShape.shape.color = color;
+                    selectedShape.querySelector(".ink").setAttribute("stroke", color);
+                } else {
+                    formatNote("foreColor", color);
+                }
                 closeTray();
             });
             button.style.setProperty("--pen", color);
@@ -2481,8 +2494,8 @@ function openTray(name) {
     if (name === "shape") {
         NOTE_SHAPES.forEach(function (shape) {
             const button = trayButton("Add " + shape.label, "tray-shape", function () {
-                insertIntoNote(shapeHtml(shape.key, penColor) + "<div><br></div>");
                 closeTray();
+                addShape(shape.key);
             });
             button.innerHTML = shapeSvg(shape.key, "currentColor");
             button.title = shape.label;
@@ -2490,28 +2503,218 @@ function openTray(name) {
     }
 }
 
-// The drawing for each shape
+// ---- Shapes: outlines that float on top of the text ----
+// Each shape: { key: "circle", color: "#B23A3A", x: 0.3 (share of the width), y: 120, w: 110, h: 110 }
+// Drag a shape to move it, drag its corner dot to make it bigger or smaller.
+const noteCanvas = document.getElementById("note-canvas");
+const noteShapesLayer = document.getElementById("note-shapes");
+const SHAPE_PATHS = {
+    line:     "M2 50H98",
+    dashed:   "M2 50H98",
+    arrow:    "M2 50H97M82 18L97 50L82 82",
+    square:   "M4 4H96V96H4Z",
+    circle:   "M50 3A47 47 0 1 1 49.99 3Z",
+    triangle: "M50 4L96 96H4Z",
+    star:     "M50 6L63 34.4L93 38.6L71 59.2L76.5 90L50 75L23.5 90L29 59.2L7 38.6L37 34.4Z",
+    heart:    "M50 92C50 92 4 64 4 34A23 23 0 0 1 50 26A23 23 0 0 1 96 34C96 64 50 92 50 92Z"
+};
+const LINE_SHAPES = ["line", "dashed", "arrow"];
+let noteShapes = [];
+let selectedShape = null;   // the shape element you tapped
+
+// The drawing. "hit" is a wide invisible line so a thin shape is easy to grab.
 function shapeSvg(key, color) {
-    const stroke = 'fill="none" stroke="' + color + '" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"';
-    const fill = 'fill="' + color + '"';
-    const shapes = {
-        line:     '<svg viewBox="0 0 240 12" preserveAspectRatio="none"><path d="M3 6H237" ' + stroke + '/></svg>',
-        dashed:   '<svg viewBox="0 0 240 12" preserveAspectRatio="none"><path d="M3 6H237" ' + stroke + ' stroke-dasharray="10 9"/></svg>',
-        arrow:    '<svg viewBox="0 0 240 24" preserveAspectRatio="xMinYMid meet"><path d="M4 12H230M214 3l16 9-16 9" ' + stroke + '/></svg>',
-        square:   '<svg viewBox="0 0 64 64"><rect x="5" y="5" width="54" height="54" rx="6" ' + stroke + '/></svg>',
-        circle:   '<svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="27" ' + stroke + '/></svg>',
-        triangle: '<svg viewBox="0 0 64 64"><path d="M32 6L59 56H5z" ' + stroke + '/></svg>',
-        star:     '<svg viewBox="0 0 64 64"><path d="M32 5l8.3 17 18.7 2.7-13.5 13.2 3.2 18.6L32 47.7 15.3 56.5l3.2-18.6L5 24.7l18.7-2.7z" ' + fill + '/></svg>',
-        heart:    '<svg viewBox="0 0 64 64"><path d="M32 56S6 40 6 22a13 13 0 0 1 26-4 13 13 0 0 1 26 4c0 18-26 34-26 34z" ' + fill + '/></svg>'
-    };
-    return shapes[key] || shapes.line;
+    const path = SHAPE_PATHS[key] || SHAPE_PATHS.line;
+    const dash = key === "dashed" ? ' stroke-dasharray="9 8"' : "";
+    return '<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">' +
+        '<path class="hit" d="' + path + '"/>' +
+        '<path class="ink" d="' + path + '" stroke="' + color + '"' + dash + '/></svg>';
 }
 
-function shapeHtml(key, color) {
-    const wide = key === "line" || key === "dashed" || key === "arrow";
-    return '<div class="note-shape ' + (wide ? "wide" : "box") + '" contenteditable="false" data-shape="' + key + '">' +
-        shapeSvg(key, color) + "</div>";
+function cleanShapes(list) {
+    if (!Array.isArray(list)) return [];
+    return list.filter(function (s) {
+        return s && SHAPE_PATHS[s.key] && [s.x, s.y, s.w, s.h].every(function (n) { return typeof n === "number" && isFinite(n); });
+    }).map(function (s) {
+        return {
+            key: s.key,
+            color: /^#[0-9a-f]{3,8}$/i.test(s.color) ? s.color : TEXT_COLORS[0],
+            x: s.x, y: s.y, w: s.w, h: s.h
+        };
+    });
 }
+
+// Draws one shape on the page
+function drawShape(shape) {
+    const el = document.createElement("div");
+    el.className = "float-shape" + (LINE_SHAPES.indexOf(shape.key) !== -1 ? " is-line" : "");
+    el.innerHTML = shapeSvg(shape.key, shape.color) +
+        '<button type="button" class="shape-del" aria-label="Delete shape">×</button>' +
+        '<span class="shape-handle" aria-hidden="true"></span>';
+    el.shape = shape;
+    placeShape(el);
+    noteShapesLayer.appendChild(el);
+    return el;
+}
+
+function placeShape(el) {
+    const s = el.shape;
+    el.style.left = (s.x * noteCanvas.clientWidth) + "px";
+    el.style.top = s.y + "px";
+    el.style.width = s.w + "px";
+    el.style.height = s.h + "px";
+}
+
+function redrawShapes() {
+    noteShapesLayer.innerHTML = "";
+    selectedShape = null;
+    noteShapes.forEach(drawShape);
+    growCanvas();
+}
+
+// Make the page tall enough for shapes dragged below the text
+function growCanvas() {
+    let bottom = 0;
+    noteShapes.forEach(function (s) { bottom = Math.max(bottom, s.y + s.h); });
+    noteCanvas.style.minHeight = bottom > 0 ? (bottom + 60) + "px" : "";
+}
+
+function selectShape(el) {
+    if (selectedShape === el) return;
+    if (selectedShape) selectedShape.classList.remove("selected");
+    selectedShape = el;
+    if (el) {
+        el.classList.add("selected");
+        noteShapesLayer.appendChild(el);   // bring to the front
+        if (document.activeElement === noteEditor) noteEditor.blur();
+    }
+}
+
+function removeShape(el) {
+    noteShapes = noteShapes.filter(function (s) { return s !== el.shape; });
+    el.remove();
+    if (selectedShape === el) selectedShape = null;
+    growCanvas();
+}
+
+// Adds a new shape in the middle of what you're looking at
+function addShape(key) {
+    const page = noteDialog.querySelector(".note-page");
+    const width = noteCanvas.clientWidth;
+    const isLine = LINE_SHAPES.indexOf(key) !== -1;
+    const w = isLine ? Math.min(220, width - 20) : 110;
+    const h = isLine ? (key === "arrow" ? 36 : 22) : 110;
+    const visibleTop = Math.max(0, page.scrollTop - noteCanvas.offsetTop);
+    const shape = {
+        key: key,
+        color: penColor,
+        x: Math.max(0, (width - w) / 2) / width,
+        y: visibleTop + 60,
+        w: w,
+        h: h
+    };
+    noteShapes.push(shape);
+    const el = drawShape(shape);
+    growCanvas();
+    selectShape(el);
+}
+
+// Old notes had shapes inside the text: turn them into floating shapes.
+function liftOldShapes() {
+    noteEditor.querySelectorAll(".note-shape").forEach(function (old) {
+        const key = old.dataset.shape || "line";
+        const ink = old.querySelector("[stroke]:not([stroke='none']), [fill]:not([fill='none'])");
+        const color = ink ? (ink.getAttribute("stroke") && ink.getAttribute("stroke") !== "none"
+            ? ink.getAttribute("stroke") : ink.getAttribute("fill")) : TEXT_COLORS[0];
+        const width = noteCanvas.clientWidth || 1;
+        const isLine = LINE_SHAPES.indexOf(key) !== -1;
+        noteShapes.push({
+            key: SHAPE_PATHS[key] ? key : "line",
+            color: color,
+            x: Math.max(0, old.offsetLeft) / width,
+            y: old.offsetTop,
+            w: isLine ? Math.min(220, width - 20) : 84,
+            h: isLine ? 22 : 84
+        });
+        old.remove();
+    });
+}
+
+// Moving and resizing with a finger or the mouse
+let shapeDrag = null;
+
+noteShapesLayer.addEventListener("pointerdown", function (event) {
+    const el = event.target.closest(".float-shape");
+    if (!el) return;
+    event.preventDefault();
+    if (event.target.closest(".shape-del")) {
+        removeShape(el);
+        return;
+    }
+    selectShape(el);
+    const s = el.shape;
+    shapeDrag = {
+        el: el,
+        mode: event.target.closest(".shape-handle") ? "resize" : "move",
+        startX: event.clientX,
+        startY: event.clientY,
+        left: s.x * noteCanvas.clientWidth,
+        top: s.y,
+        w: s.w,
+        h: s.h
+    };
+    el.setPointerCapture(event.pointerId);
+});
+
+noteShapesLayer.addEventListener("pointermove", function (event) {
+    if (!shapeDrag) return;
+    event.preventDefault();
+    const d = shapeDrag;
+    const s = d.el.shape;
+    const dx = event.clientX - d.startX;
+    const dy = event.clientY - d.startY;
+    const width = noteCanvas.clientWidth;
+    if (d.mode === "move") {
+        const left = Math.min(Math.max(d.left + dx, 0), Math.max(0, width - s.w));
+        s.x = left / width;
+        s.y = Math.max(0, d.top + dy);
+    } else {
+        const isLine = d.el.classList.contains("is-line");
+        s.w = Math.max(24, Math.min(d.w + dx, width - d.left));
+        s.h = Math.max(isLine ? 12 : 24, d.h + dy);
+    }
+    placeShape(d.el);
+});
+
+function endShapeDrag() {
+    if (!shapeDrag) return;
+    shapeDrag = null;
+    growCanvas();
+}
+noteShapesLayer.addEventListener("pointerup", endShapeDrag);
+noteShapesLayer.addEventListener("pointercancel", endShapeDrag);
+
+// Tap anywhere else: the shape is no longer selected
+noteDialog.addEventListener("pointerdown", function (event) {
+    if (!selectedShape) return;
+    if (event.target.closest(".float-shape") || event.target.closest(".note-tools, .note-tray")) return;
+    selectShape(null);
+});
+
+// Delete / Backspace removes the selected shape (on a keyboard)
+noteDialog.addEventListener("keydown", function (event) {
+    if (!selectedShape || document.activeElement === noteEditor || document.activeElement === noteTitleInput) return;
+    if (event.key === "Delete" || event.key === "Backspace") {
+        event.preventDefault();
+        removeShape(selectedShape);
+    }
+});
+
+// Keep shapes in place when the screen turns or the window changes size
+window.addEventListener("resize", function () {
+    if (!noteDialog.open) return;
+    noteShapesLayer.querySelectorAll(".float-shape").forEach(placeShape);
+});
 
 
 // ---- Buttons ----
@@ -2552,9 +2755,9 @@ noteImageInput.addEventListener("change", function () {
     });
 });
 
-// Tap a picture or shape to select it; press Backspace/Delete to remove it.
+// Tap a picture to select it; press Backspace/Delete to remove it.
 noteEditor.addEventListener("click", function (event) {
-    const thing = event.target.closest(".note-img, .note-shape");
+    const thing = event.target.closest(".note-img");
     if (!thing) return;
     const range = document.createRange();
     range.selectNode(thing);
@@ -2574,7 +2777,11 @@ noteForm.addEventListener("submit", function (event) {
     copy.querySelectorAll("img[data-img]").forEach(function (img) { img.removeAttribute("src"); });
     const html = copy.innerHTML;
     const text = (noteEditor.innerText || "").replace(/​/g, "").replace(/\n{3,}/g, "\n\n").trim();
-    const hasPictureOrShape = copy.querySelector("img, .note-shape") !== null;
+    const hasPictureOrShape = copy.querySelector("img") !== null || noteShapes.length > 0;
+    const shapes = cleanShapes(noteShapes).map(function (s) {
+        return { key: s.key, color: s.color, x: Math.round(s.x * 1000) / 1000,
+                 y: Math.round(s.y), w: Math.round(s.w), h: Math.round(s.h) };
+    });
 
     if (title === "" && text === "" && !hasPictureOrShape) {
         noteEditor.focus();   // nothing written yet
@@ -2590,10 +2797,11 @@ noteForm.addEventListener("submit", function (event) {
         existing.html = html;
         existing.text = text;
         existing.color = noteColor;
+        existing.shapes = shapes;
         existing.updated = Date.now();
     } else {
         editingNoteId = Date.now();
-        notes.push({ id: editingNoteId, title: title, html: html, text: text, color: noteColor, updated: Date.now() });
+        notes.push({ id: editingNoteId, title: title, html: html, text: text, color: noteColor, shapes: shapes, updated: Date.now() });
     }
     saveNotes();
     closeNote(false);

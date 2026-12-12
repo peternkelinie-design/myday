@@ -480,7 +480,11 @@
             <!-- The page you write on -->
             <div class="note-page">
                 <input type="text" id="note-title" placeholder="Title" maxlength="80" autocomplete="off" dir="auto" aria-label="Note title">
-                <div id="note-editor" class="note-editor" contenteditable="true" dir="auto" role="textbox" aria-multiline="true" aria-label="Note" data-placeholder="Write your note…"></div>
+                <!-- The text, with the shapes floating on top of it -->
+                <div id="note-canvas" class="note-canvas">
+                    <div id="note-editor" class="note-editor" contenteditable="true" dir="auto" role="textbox" aria-multiline="true" aria-label="Note" data-placeholder="Write your note…"></div>
+                    <div id="note-shapes" class="note-shapes"></div>
+                </div>
             </div>
             <button type="button" id="note-cancel" hidden>Cancel</button>
         </form>
