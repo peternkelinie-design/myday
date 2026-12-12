@@ -18,7 +18,7 @@
     <!-- Brand fonts: Cairo (Arabic) and Inter (English + numbers) -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=Inter:wght@400;500;600;700&display=swap">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Cairo:wght@400;600;700;800&family=Inter:wght@400;500;600;700&display=swap">
 
     <link rel="stylesheet" href="style.css">
     <script src="script.js" defer></script>
@@ -436,23 +436,53 @@
     <!-- ===== The menu: profile + About AYYEL =====
          <dialog> is a built-in pop-up window: it closes with Escape and keeps keyboard focus inside. -->
     <!-- ===== Writing a note ===== -->
-    <dialog id="note-dialog" class="menu-dialog note-dialog" aria-labelledby="note-dialog-title" lang="en" dir="ltr">
+    <!-- Full screen. The tool buttons keep your cursor where it is while you format. -->
+    <dialog id="note-dialog" class="note-dialog" aria-labelledby="note-dialog-title" lang="en" dir="ltr">
         <form id="note-form" class="note-form">
-            <div class="menu-head">
-                <h2 id="note-dialog-title">New note</h2>
-                <button type="button" id="note-close" class="icon-btn small" aria-label="Close without saving">
+            <!-- Top bar: close · title · Delete · Save -->
+            <div class="note-top">
+                <button type="button" id="note-close" class="icon-btn small" aria-label="Close">
                     <svg class="icon" aria-hidden="true"><use href="#i-close"/></svg>
                 </button>
+                <h2 id="note-dialog-title">New note</h2>
+                <button type="button" id="note-delete" class="danger note-delete" hidden>Delete</button>
+                <button type="submit" id="note-save" class="note-save">Save</button>
             </div>
-            <div class="note-body">
+
+            <!-- Tools: each one opens its choices in the tray underneath -->
+            <div class="note-tools" role="toolbar" aria-label="Formatting">
+                <button type="button" class="note-tool" data-tray="bg" aria-label="Note color">
+                    <span class="tool-swatch" id="tool-bg-swatch"></span><span>Color</span>
+                </button>
+                <button type="button" class="note-tool" data-tray="color" aria-label="Text color">
+                    <span class="tool-a" id="tool-text-swatch">A</span><span>Text</span>
+                </button>
+                <button type="button" class="note-tool" data-tray="font" aria-label="Font">
+                    <span class="tool-font">Aa</span><span>Font</span>
+                </button>
+                <button type="button" class="note-tool" data-tray="size" aria-label="Text size">
+                    <span class="tool-size">A<small>A</small></span><span>Size</span>
+                </button>
+                <button type="button" class="note-tool" data-cmd="bold" aria-label="Bold"><b>B</b></button>
+                <button type="button" class="note-tool" data-cmd="italic" aria-label="Italic"><i>I</i></button>
+                <button type="button" class="note-tool" data-cmd="underline" aria-label="Underline"><u>U</u></button>
+                <button type="button" class="note-tool" data-cmd="insertUnorderedList" aria-label="Bullet list">•≡</button>
+                <button type="button" class="note-tool" id="note-image-btn" aria-label="Add a picture">
+                    <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="14" rx="2"/><circle cx="9" cy="10" r="1.8"/><path d="M4 17l5-5 4 4 3-3 4 4"/></svg><span>Photo</span>
+                </button>
+                <button type="button" class="note-tool" data-tray="shape" aria-label="Add a line or shape">
+                    <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><rect x="3.5" y="11" width="8" height="8" rx="1"/><circle cx="16.5" cy="7.5" r="4"/></svg><span>Shape</span>
+                </button>
+            </div>
+            <div id="note-tray" class="note-tray" hidden></div>
+            <input type="file" id="note-image-input" accept="image/*" hidden>
+
+            <!-- The page you write on -->
+            <div class="note-page">
                 <input type="text" id="note-title" placeholder="Title" maxlength="80" autocomplete="off" dir="auto" aria-label="Note title">
-                <textarea id="note-text" placeholder="Write your note…" rows="10" dir="auto" aria-label="Note"></textarea>
-                <div class="note-actions">
-                    <button type="submit" id="note-save">Save</button>
-                    <button type="button" id="note-cancel" class="secondary">Cancel</button>
-                    <button type="button" id="note-delete" class="danger" hidden>Delete</button>
-                </div>
+                <div id="note-editor" class="note-editor" contenteditable="true" dir="auto" role="textbox" aria-multiline="true" aria-label="Note" data-placeholder="Write your note…"></div>
             </div>
+            <button type="button" id="note-cancel" hidden>Cancel</button>
         </form>
     </dialog>
 

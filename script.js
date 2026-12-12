@@ -1968,8 +1968,11 @@ if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
 
 
 // ---------- 15b. Notes ----------
-// Each note looks like: { id: 1712345678, title: "Ideas", text: "…", updated: 1712345999 }
-// Saved on this device only, like your tasks.
+// Each note looks like:
+//   { id, title, html: "<div>…</div>", text: "plain text for the preview", color: "sage", updated }
+// Notes are saved on this device in localStorage, like your tasks.
+// Pictures are bigger, so they live in the browser's own database (IndexedDB);
+// the note only keeps a small tag like <img data-img="img-123">.
 const NOTES_KEY = "myday-notes";
 const notesPanel = document.getElementById("notes-panel");
 const notesCount = document.getElementById("notes-count");
@@ -1979,29 +1982,198 @@ const noteDialog = document.getElementById("note-dialog");
 const noteDialogTitle = document.getElementById("note-dialog-title");
 const noteForm = document.getElementById("note-form");
 const noteTitleInput = document.getElementById("note-title");
-const noteTextInput = document.getElementById("note-text");
+const noteEditor = document.getElementById("note-editor");
 const noteDeleteButton = document.getElementById("note-delete");
+const noteTray = document.getElementById("note-tray");
+const noteImageInput = document.getElementById("note-image-input");
+
+// Note backgrounds. "ink" is the text color that reads well on top.
+const NOTE_COLORS = [
+    { key: "default",  label: "Default",  bg: "",        ink: "" },
+    { key: "sand",     label: "Sand",     bg: "#F3E7D3", ink: "#2A2118" },
+    { key: "bronze",   label: "Bronze",   bg: "#E7C9A6", ink: "#2A1A0C" },
+    { key: "lemon",    label: "Lemon",    bg: "#F3EAB9", ink: "#2A2610" },
+    { key: "sage",     label: "Sage",     bg: "#D9E2CE", ink: "#1C2719" },
+    { key: "mint",     label: "Mint",     bg: "#CBE5DC", ink: "#12291F" },
+    { key: "sky",      label: "Sky",      bg: "#D2E1EE", ink: "#14222F" },
+    { key: "lavender", label: "Lavender", bg: "#E1D8EC", ink: "#231A30" },
+    { key: "blush",    label: "Blush",    bg: "#F2D7D3", ink: "#2E1A17" },
+    { key: "forest",   label: "Forest",   bg: "#1F3B33", ink: "#F4F1E9" }
+];
+// Text colors you can write with
+const TEXT_COLORS = ["#1F2A24", "#18352D", "#3E7D4F", "#2F5E8C", "#6B4E8C",
+                     "#B23A3A", "#C46A1E", "#B78353", "#7A7062", "#FFFFFF"];
+const NOTE_FONTS = [
+    { label: "Cairo",  value: "Cairo",       sample: "Cairo · كايرو" },
+    { label: "Inter",  value: "Inter",       sample: "Inter · Aa" },
+    { label: "Amiri",  value: "Amiri",       sample: "أميري · نسخ" },
+    { label: "Serif",  value: "Georgia",     sample: "Serif · Aa" },
+    { label: "Mono",   value: "Courier New", sample: "Mono · Aa" }
+];
+// The browser's text sizes go from 1 (tiny) to 7 (huge)
+const NOTE_SIZES = [
+    { label: "Small", value: 2 },
+    { label: "Normal", value: 3 },
+    { label: "Large", value: 5 },
+    { label: "Title", value: 6 },
+    { label: "Huge", value: 7 }
+];
+// Lines and shapes. They take the text color you picked.
+const NOTE_SHAPES = [
+    { key: "line",     label: "Line" },
+    { key: "dashed",   label: "Dashed line" },
+    { key: "arrow",    label: "Arrow" },
+    { key: "square",   label: "Square" },
+    { key: "circle",   label: "Circle" },
+    { key: "triangle", label: "Triangle" },
+    { key: "star",     label: "Star" },
+    { key: "heart",    label: "Heart" }
+];
 
 let notes = loadNotes();
-let editingNoteId = null;   // null = writing a new note
+let editingNoteId = null;     // null = writing a new note
+let noteColor = "default";    // background of the note being written
+let penColor = TEXT_COLORS[0];
+let savedRange = null;        // where your cursor was in the note
+let noteStartState = "";      // to know if something changed before closing
+let addedImageIds = [];       // pictures added since the note was opened
+
+function escapeHtml(text) {
+    return text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+}
+
+// Old notes were plain text: turn each line into its own line block.
+function textToHtml(text) {
+    return text.split("\n").map(function (line) {
+        return "<div>" + (line === "" ? "<br>" : escapeHtml(line)) + "</div>";
+    }).join("");
+}
 
 function loadNotes() {
     try {
         const saved = JSON.parse(localStorage.getItem(NOTES_KEY) || "[]");
         if (!Array.isArray(saved)) return [];
         return saved.filter(function (note) {
-            return note && typeof note.text === "string";
+            return note && (typeof note.text === "string" || typeof note.html === "string");
         }).map(function (note) {
+            const text = typeof note.text === "string" ? note.text : "";
             return {
                 id: Number(note.id) || Date.now(),
                 title: typeof note.title === "string" ? note.title : "",
-                text: note.text,
+                html: typeof note.html === "string" ? note.html : textToHtml(text),
+                text: text,
+                color: NOTE_COLORS.some(function (c) { return c.key === note.color; }) ? note.color : "default",
                 updated: Number(note.updated) || Date.now()
             };
         });
     } catch (error) {
         return [];
     }
+}
+
+function colorOf(key) {
+    return NOTE_COLORS.find(function (c) { return c.key === key; }) || NOTE_COLORS[0];
+}
+
+// Paints a card or the writing page with a note color.
+function paintNote(element, key) {
+    const color = colorOf(key);
+    element.style.setProperty("--note-bg", color.bg || "var(--surface)");
+    element.style.setProperty("--note-ink", color.ink || "var(--text)");
+    element.dataset.color = color.key;
+}
+
+// Keeps only safe formatting (stops anything pasted from the web running code).
+function cleanNoteHtml(html) {
+    const box = document.createElement("div");
+    box.innerHTML = html;
+    box.querySelectorAll("script, style, iframe, object, embed, link, meta, form, input, button, textarea, select").forEach(function (el) {
+        el.remove();
+    });
+    box.querySelectorAll("*").forEach(function (el) {
+        [...el.attributes].forEach(function (attr) {
+            const name = attr.name.toLowerCase();
+            const value = attr.value.trim().toLowerCase();
+            if (name.startsWith("on") || value.startsWith("javascript:")) el.removeAttribute(attr.name);
+            if (name === "src" && el.tagName === "IMG" && !value.startsWith("data:image/") && !value.startsWith("blob:")) {
+                el.removeAttribute(attr.name);
+            }
+        });
+    });
+    return box.innerHTML;
+}
+
+
+// ---- Picture storage (IndexedDB) ----
+let imageDbPromise = null;
+function openImageDb() {
+    if (!imageDbPromise) {
+        imageDbPromise = new Promise(function (resolve, reject) {
+            const request = indexedDB.open("ayyel-note-images", 1);
+            request.onupgradeneeded = function () { request.result.createObjectStore("images"); };
+            request.onsuccess = function () { resolve(request.result); };
+            request.onerror = function () { reject(request.error); };
+        });
+    }
+    return imageDbPromise;
+}
+function imageStore(mode, work) {
+    return openImageDb().then(function (db) {
+        return new Promise(function (resolve, reject) {
+            const tx = db.transaction("images", mode);
+            const result = work(tx.objectStore("images"));
+            tx.oncomplete = function () { resolve(result && "result" in result ? result.result : undefined); };
+            tx.onerror = function () { reject(tx.error); };
+            tx.onabort = function () { reject(tx.error); };
+        });
+    });
+}
+function putImage(id, dataUrl) {
+    return imageStore("readwrite", function (store) { store.put(dataUrl, id); });
+}
+function getImage(id) {
+    return imageStore("readonly", function (store) { return store.get(id); });
+}
+function deleteImages(ids) {
+    if (ids.length === 0) return Promise.resolve();
+    return imageStore("readwrite", function (store) {
+        ids.forEach(function (id) { store.delete(id); });
+    }).catch(function () {});
+}
+function imageIdsIn(html) {
+    const ids = [];
+    html.replace(/data-img="([^"]+)"/g, function (match, id) { ids.push(id); return match; });
+    return ids;
+}
+// Fills in the pictures inside an element from the database.
+function loadImagesInto(element) {
+    element.querySelectorAll("img[data-img]").forEach(function (img) {
+        getImage(img.dataset.img).then(function (src) {
+            if (src) img.src = src;
+        }).catch(function () {});
+    });
+}
+
+// Makes a phone photo smaller (max 1400px wide) so it saves quickly.
+function shrinkImage(file) {
+    return new Promise(function (resolve, reject) {
+        const url = URL.createObjectURL(file);
+        const img = new Image();
+        img.onload = function () {
+            const scale = Math.min(1, 1400 / Math.max(img.width, img.height));
+            const canvas = document.createElement("canvas");
+            canvas.width = Math.round(img.width * scale);
+            canvas.height = Math.round(img.height * scale);
+            canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
+            URL.revokeObjectURL(url);
+            resolve(canvas.toDataURL("image/jpeg", 0.82));
+        };
+        img.onerror = function () {
+            URL.revokeObjectURL(url);
+            reject(new Error("Could not read this picture"));
+        };
+        img.src = url;
+    });
 }
 
 function saveNotes() {
@@ -2031,82 +2203,422 @@ function renderNotes() {
         const card = document.createElement("button");
         card.type = "button";
         card.className = "note-card";
+        paintNote(card, note.color);
 
         // No title? Use the first line of the note instead.
-        const firstLine = note.text.split("\n")[0];
-        const titleText = note.title.trim() || firstLine || "Untitled";
-        const rest = note.title.trim() ? note.text : note.text.split("\n").slice(1).join("\n");
+        const lines = note.text.split("\n").filter(function (line) { return line.trim() !== ""; });
+        const titleText = note.title.trim() || lines[0] || "Untitled";
+        const rest = note.title.trim() ? lines.join("\n") : lines.slice(1).join("\n");
 
         const title = document.createElement("span");
         title.className = "note-card-title";
         title.dir = "auto";
         title.textContent = titleText;
+        card.appendChild(title);
 
-        const preview = document.createElement("span");
-        preview.className = "note-card-text";
-        preview.dir = "auto";
-        preview.textContent = rest.trim();
+        // The first picture in the note, as a small preview
+        const firstImageId = imageIdsIn(note.html)[0];
+        if (firstImageId) {
+            const thumb = document.createElement("img");
+            thumb.className = "note-card-img";
+            thumb.alt = "";
+            thumb.dataset.img = firstImageId;
+            card.appendChild(thumb);
+            loadImagesInto(card);
+        }
+
+        if (rest.trim() !== "") {
+            const preview = document.createElement("span");
+            preview.className = "note-card-text";
+            preview.dir = "auto";
+            preview.textContent = rest.trim();
+            card.appendChild(preview);
+        }
 
         const date = document.createElement("span");
         date.className = "note-card-date";
         date.textContent = formatNoteDate(note.updated);
+        card.appendChild(date);
 
-        card.append(title, preview, date);
         card.setAttribute("aria-label", "Open note: " + titleText);
         card.addEventListener("click", function () { openNote(note); });
         noteList.appendChild(card);
     });
 }
 
-// Opens the note window: empty for a new note, filled in for an existing one.
+// What the note looks like right now (to know if you changed anything)
+function currentNoteState() {
+    return noteTitleInput.value + "\u0000" + noteEditor.innerHTML + "\u0000" + noteColor;
+}
+
+// Opens the full-screen note: empty for a new note, filled in for an existing one.
 function openNote(note) {
     editingNoteId = note ? note.id : null;
     noteDialogTitle.textContent = note ? "Edit note" : "New note";
     noteTitleInput.value = note ? note.title : "";
-    noteTextInput.value = note ? note.text : "";
+    noteEditor.innerHTML = note ? cleanNoteHtml(note.html) : "";
+    loadImagesInto(noteEditor);
     noteDeleteButton.hidden = !note;
+    setNoteColor(note ? note.color : "default");
+    setPenColor(TEXT_COLORS[0]);
+    if (note && colorOf(note.color).key === "forest") setPenColor("#FFFFFF");
+    closeTray();
+    savedRange = null;
+    addedImageIds = [];
     noteDialog.showModal();
-    (note ? noteTextInput : noteTitleInput).focus();
+    noteDialog.querySelector(".note-page").scrollTop = 0;
+    noteStartState = currentNoteState();
+    if (note) {
+        noteEditor.focus();
+        placeCursorAtEnd();
+    } else {
+        noteTitleInput.focus();
+    }
 }
 
-function closeNote() {
+// Closes the note. If something changed, asks first.
+function closeNote(askFirst) {
+    if (askFirst && currentNoteState() !== noteStartState &&
+        !confirm("Close without saving? Your changes will be lost.")) {
+        return;
+    }
+    // Pictures added but never saved: remove them from storage
+    const saved = notes.find(function (n) { return n.id === editingNoteId; });
+    const keep = saved ? imageIdsIn(saved.html) : [];
+    deleteImages(addedImageIds.filter(function (id) { return keep.indexOf(id) === -1; }));
+    addedImageIds = [];
+    closeTray();
     noteDialog.close();
 }
+
+function placeCursorAtEnd() {
+    const range = document.createRange();
+    range.selectNodeContents(noteEditor);
+    range.collapse(false);
+    const selection = window.getSelection();
+    selection.removeAllRanges();
+    selection.addRange(range);
+    savedRange = range.cloneRange();
+}
+
+// Remember where the cursor is in the note, so the tool buttons work there.
+document.addEventListener("selectionchange", function () {
+    const selection = window.getSelection();
+    if (selection.rangeCount > 0 && noteEditor.contains(selection.anchorNode)) {
+        savedRange = selection.getRangeAt(0).cloneRange();
+        updateToolStates();
+    }
+});
+
+// Put the cursor back where it was before you tapped a tool.
+function restoreCursor() {
+    const current = window.getSelection();
+    if (document.activeElement === noteEditor && current.rangeCount > 0 && noteEditor.contains(current.anchorNode)) {
+        return;   // the cursor never left the note
+    }
+    noteEditor.focus();
+    if (savedRange && noteEditor.contains(savedRange.startContainer)) {
+        const selection = window.getSelection();
+        selection.removeAllRanges();
+        selection.addRange(savedRange);
+    } else {
+        placeCursorAtEnd();
+    }
+}
+
+// Runs a formatting command (bold, color, font…) on the selected text,
+// or on what you type next if nothing is selected.
+function formatNote(command, value) {
+    restoreCursor();
+    // Nothing selected: style what you type next.
+    const fontAttribute = { foreColor: "color", fontName: "face", fontSize: "size" }[command];
+    const selection0 = window.getSelection();
+    if (fontAttribute && selection0.rangeCount > 0 && selection0.getRangeAt(0).collapsed) {
+        styleAtCursor(fontAttribute, value);
+        return;
+    }
+    document.execCommand("styleWithCSS", false, false);
+    document.execCommand(command, false, value);
+    const selection = window.getSelection();
+    if (selection.rangeCount > 0) savedRange = selection.getRangeAt(0).cloneRange();
+    updateToolStates();
+}
+
+// Puts a small invisible "pen" at the cursor with your color / font / size,
+// so everything you type next comes out in that style. Picking several
+// styles in a row adds them all to the same pen.
+function styleAtCursor(attribute, value) {
+    const selection = window.getSelection();
+    const range = selection.getRangeAt(0);
+    const node = range.startContainer;
+    const host = node.nodeType === Node.TEXT_NODE ? node.parentNode : node;
+    let pen = host && host.closest ? host.closest("font.pen") : null;
+    if (pen && pen.textContent.replace(/​/g, "") !== "") pen = null;   // already has text: start a new pen
+    if (!pen || !noteEditor.contains(pen)) {
+        pen = document.createElement("font");
+        pen.className = "pen";
+        pen.textContent = "​";
+        range.insertNode(pen);
+    }
+    pen.setAttribute(attribute, value);
+    const after = document.createRange();
+    after.setStart(pen.firstChild, pen.firstChild.length);
+    after.collapse(true);
+    selection.removeAllRanges();
+    selection.addRange(after);
+    savedRange = after.cloneRange();
+}
+
+function insertIntoNote(html) {
+    restoreCursor();
+    document.execCommand("insertHTML", false, html);
+    const selection = window.getSelection();
+    if (selection.rangeCount > 0) savedRange = selection.getRangeAt(0).cloneRange();
+}
+
+function updateToolStates() {
+    noteDialog.querySelectorAll(".note-tool[data-cmd]").forEach(function (button) {
+        let on = false;
+        try { on = document.queryCommandState(button.dataset.cmd); } catch (error) { on = false; }
+        button.classList.toggle("active", on);
+    });
+}
+
+function setNoteColor(key) {
+    noteColor = colorOf(key).key;
+    paintNote(noteDialog, noteColor);
+    paintNote(document.getElementById("tool-bg-swatch"), noteColor);
+}
+
+function setPenColor(color) {
+    penColor = color;
+    document.getElementById("tool-text-swatch").style.setProperty("--pen", color);
+}
+
+
+// ---- The tray under the tools (colors, fonts, sizes, shapes) ----
+let openTrayName = "";
+
+function closeTray() {
+    openTrayName = "";
+    noteTray.hidden = true;
+    noteTray.innerHTML = "";
+    noteDialog.querySelectorAll(".note-tool[data-tray]").forEach(function (button) {
+        button.classList.remove("open");
+        button.setAttribute("aria-expanded", "false");
+    });
+}
+
+function trayButton(label, className, onPick) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = className;
+    button.setAttribute("aria-label", label);
+    button.addEventListener("click", onPick);
+    noteTray.appendChild(button);
+    return button;
+}
+
+function openTray(name) {
+    if (openTrayName === name) {
+        closeTray();
+        return;
+    }
+    closeTray();
+    openTrayName = name;
+    noteTray.hidden = false;
+    noteTray.dataset.tray = name;
+    const toolButton = noteDialog.querySelector('.note-tool[data-tray="' + name + '"]');
+    toolButton.classList.add("open");
+    toolButton.setAttribute("aria-expanded", "true");
+
+    if (name === "bg") {
+        NOTE_COLORS.forEach(function (color) {
+            const button = trayButton(color.label + " note", "tray-swatch", function () {
+                setNoteColor(color.key);
+                noteTray.querySelectorAll(".tray-swatch").forEach(function (b) { b.classList.remove("chosen"); });
+                button.classList.add("chosen");
+            });
+            paintNote(button, color.key);
+            button.classList.toggle("chosen", color.key === noteColor);
+            button.title = color.label;
+        });
+    }
+
+    if (name === "color") {
+        TEXT_COLORS.forEach(function (color) {
+            const button = trayButton("Text color " + color, "tray-swatch pen", function () {
+                setPenColor(color);
+                formatNote("foreColor", color);
+                closeTray();
+            });
+            button.style.setProperty("--pen", color);
+            button.classList.toggle("chosen", color === penColor);
+        });
+    }
+
+    if (name === "font") {
+        NOTE_FONTS.forEach(function (font) {
+            const button = trayButton("Font " + font.label, "tray-pill", function () {
+                formatNote("fontName", font.value);
+                closeTray();
+            });
+            button.textContent = font.sample;
+            button.style.fontFamily = '"' + font.value + '"';
+        });
+    }
+
+    if (name === "size") {
+        NOTE_SIZES.forEach(function (size) {
+            const button = trayButton("Size " + size.label, "tray-pill size-" + size.value, function () {
+                formatNote("fontSize", size.value);
+                closeTray();
+            });
+            button.textContent = size.label;
+        });
+    }
+
+    if (name === "shape") {
+        NOTE_SHAPES.forEach(function (shape) {
+            const button = trayButton("Add " + shape.label, "tray-shape", function () {
+                insertIntoNote(shapeHtml(shape.key, penColor) + "<div><br></div>");
+                closeTray();
+            });
+            button.innerHTML = shapeSvg(shape.key, "currentColor");
+            button.title = shape.label;
+        });
+    }
+}
+
+// The drawing for each shape
+function shapeSvg(key, color) {
+    const stroke = 'fill="none" stroke="' + color + '" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"';
+    const fill = 'fill="' + color + '"';
+    const shapes = {
+        line:     '<svg viewBox="0 0 240 12" preserveAspectRatio="none"><path d="M3 6H237" ' + stroke + '/></svg>',
+        dashed:   '<svg viewBox="0 0 240 12" preserveAspectRatio="none"><path d="M3 6H237" ' + stroke + ' stroke-dasharray="10 9"/></svg>',
+        arrow:    '<svg viewBox="0 0 240 24" preserveAspectRatio="xMinYMid meet"><path d="M4 12H230M214 3l16 9-16 9" ' + stroke + '/></svg>',
+        square:   '<svg viewBox="0 0 64 64"><rect x="5" y="5" width="54" height="54" rx="6" ' + stroke + '/></svg>',
+        circle:   '<svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="27" ' + stroke + '/></svg>',
+        triangle: '<svg viewBox="0 0 64 64"><path d="M32 6L59 56H5z" ' + stroke + '/></svg>',
+        star:     '<svg viewBox="0 0 64 64"><path d="M32 5l8.3 17 18.7 2.7-13.5 13.2 3.2 18.6L32 47.7 15.3 56.5l3.2-18.6L5 24.7l18.7-2.7z" ' + fill + '/></svg>',
+        heart:    '<svg viewBox="0 0 64 64"><path d="M32 56S6 40 6 22a13 13 0 0 1 26-4 13 13 0 0 1 26 4c0 18-26 34-26 34z" ' + fill + '/></svg>'
+    };
+    return shapes[key] || shapes.line;
+}
+
+function shapeHtml(key, color) {
+    const wide = key === "line" || key === "dashed" || key === "arrow";
+    return '<div class="note-shape ' + (wide ? "wide" : "box") + '" contenteditable="false" data-shape="' + key + '">' +
+        shapeSvg(key, color) + "</div>";
+}
+
+
+// ---- Buttons ----
+noteDialog.querySelector(".note-tools").addEventListener("click", function (event) {
+    const button = event.target.closest(".note-tool");
+    if (!button) return;
+    if (button.dataset.tray) openTray(button.dataset.tray);
+    if (button.dataset.cmd) {
+        closeTray();
+        formatNote(button.dataset.cmd);
+    }
+});
+
+// Tapping a tool should not take the cursor out of the note.
+[noteDialog.querySelector(".note-tools"), noteTray].forEach(function (bar) {
+    bar.addEventListener("mousedown", function (event) {
+        if (event.target.closest("button")) event.preventDefault();
+    });
+});
+
+document.getElementById("note-image-btn").addEventListener("click", function () {
+    closeTray();
+    noteImageInput.click();
+});
+
+noteImageInput.addEventListener("change", function () {
+    const file = noteImageInput.files[0];
+    noteImageInput.value = "";
+    if (!file) return;
+    shrinkImage(file).then(function (dataUrl) {
+        const id = "img-" + Date.now();
+        return putImage(id, dataUrl).then(function () {
+            addedImageIds.push(id);
+            insertIntoNote('<img class="note-img" data-img="' + id + '" src="' + dataUrl + '" alt=""><div><br></div>');
+        });
+    }).catch(function () {
+        showToast("Couldn't add this picture. Try another one.", "i-note");
+    });
+});
+
+// Tap a picture or shape to select it; press Backspace/Delete to remove it.
+noteEditor.addEventListener("click", function (event) {
+    const thing = event.target.closest(".note-img, .note-shape");
+    if (!thing) return;
+    const range = document.createRange();
+    range.selectNode(thing);
+    const selection = window.getSelection();
+    selection.removeAllRanges();
+    selection.addRange(range);
+    savedRange = range.cloneRange();
+});
 
 noteForm.addEventListener("submit", function (event) {
     event.preventDefault();
     const title = noteTitleInput.value.trim();
-    const text = noteTextInput.value.replace(/\s+$/, "");
-    if (title === "" && text.trim() === "") {
-        noteTextInput.focus();   // nothing written yet
+
+    // Save the note without the picture data (that is kept in the database).
+    const copy = document.createElement("div");
+    copy.innerHTML = cleanNoteHtml(noteEditor.innerHTML);
+    copy.querySelectorAll("img[data-img]").forEach(function (img) { img.removeAttribute("src"); });
+    const html = copy.innerHTML;
+    const text = (noteEditor.innerText || "").replace(/​/g, "").replace(/\n{3,}/g, "\n\n").trim();
+    const hasPictureOrShape = copy.querySelector("img, .note-shape") !== null;
+
+    if (title === "" && text === "" && !hasPictureOrShape) {
+        noteEditor.focus();   // nothing written yet
         return;
     }
 
     const existing = notes.find(function (n) { return n.id === editingNoteId; });
     if (existing) {
+        // Pictures you removed from the note: delete them from storage too
+        const stillThere = imageIdsIn(html);
+        deleteImages(imageIdsIn(existing.html).filter(function (id) { return stillThere.indexOf(id) === -1; }));
         existing.title = title;
+        existing.html = html;
         existing.text = text;
+        existing.color = noteColor;
         existing.updated = Date.now();
     } else {
-        notes.push({ id: Date.now(), title: title, text: text, updated: Date.now() });
+        editingNoteId = Date.now();
+        notes.push({ id: editingNoteId, title: title, html: html, text: text, color: noteColor, updated: Date.now() });
     }
     saveNotes();
-    closeNote();
+    closeNote(false);
     renderNotes();
     showToast("Note saved", "i-note");
 });
 
 noteDeleteButton.addEventListener("click", function () {
     if (!confirm("Delete this note? This can't be undone.")) return;
+    const note = notes.find(function (n) { return n.id === editingNoteId; });
+    if (note) deleteImages(imageIdsIn(note.html));
     notes = notes.filter(function (n) { return n.id !== editingNoteId; });
     saveNotes();
-    closeNote();
+    closeNote(false);
     renderNotes();
 });
 
 noteNewButton.addEventListener("click", function () { openNote(null); });
-document.getElementById("note-cancel").addEventListener("click", closeNote);
-document.getElementById("note-close").addEventListener("click", closeNote);
+document.getElementById("note-cancel").addEventListener("click", function () { closeNote(true); });
+document.getElementById("note-close").addEventListener("click", function () { closeNote(true); });
+// The phone's back gesture / Esc key: ask before losing changes
+noteDialog.addEventListener("cancel", function (event) {
+    event.preventDefault();
+    closeNote(true);
+});
 
 
 // ---------- 16. Start the app ----------
