@@ -1166,7 +1166,8 @@ function hourLabel(hour) {
 
 // The 7 days (Sunday → Saturday) of the week that holds this date
 function weekDays(dateText) {
-    const start = shiftDate(dateText, -parseDate(dateText).getDay());
+    // The week starts on Saturday: Sat, Sun, Mon … Fri
+    const start = shiftDate(dateText, -((parseDate(dateText).getDay() + 1) % 7));
     const days = [];
     for (let i = 0; i < 7; i++) days.push(shiftDate(start, i));
     return days;
@@ -1345,7 +1346,15 @@ function renderSchedule() {
     }
 
     calSchedule.appendChild(grid);
+
+    // A new week (or switching to Week): start from the left, so Saturday shows first.
+    const scheduleKey = calMode + "|" + days[0];
+    if (scheduleKey !== lastScheduleKey) {
+        calSchedule.scrollLeft = 0;
+        lastScheduleKey = scheduleKey;
+    }
 }
+var lastScheduleKey = "";   // "var" so it exists even if the calendar draws early
 
 // Month: one box per day, with colored task names inside.
 function renderMonth() {
@@ -1355,7 +1364,8 @@ function renderMonth() {
     calendarTitle.textContent = new Date(year, month, 1)
         .toLocaleDateString(LIST_LOCALE, { month: "long", year: "numeric" });
 
-    const firstWeekday = new Date(year, month, 1).getDay();      // 0 = Sunday
+    // Empty boxes before the 1st. The week starts on Saturday (0 = Saturday).
+    const firstWeekday = (new Date(year, month, 1).getDay() + 1) % 7;
     const daysInMonth = new Date(year, month + 1, 0).getDate();
     const today = todayString();
 
