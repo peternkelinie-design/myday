@@ -335,6 +335,10 @@ function renderTasks() {
     document.body.classList.toggle("tasks-page", currentView === "all");
     // The Calendar page: the calendar fills the page (no message, stats or Daily Ascent).
     document.body.classList.toggle("calendar-page", currentView === "calendar");
+    // The Notes page: only the notes (style.css hides everything else).
+    document.body.classList.toggle("notes-page", currentView === "notes");
+    notesPanel.hidden = currentView !== "notes";
+    if (currentView === "notes") renderNotes();
     toolbar.hidden = currentView !== "all";
     calendar.hidden = currentView !== "calendar";
 
@@ -1499,6 +1503,11 @@ categoryInput.addEventListener("change", function () {
 
 // The "إضافة" button in the phone's bottom bar: jump to the add box.
 quickAddButton.addEventListener("click", function () {
+    // On the Notes page, "Add" starts a new note.
+    if (currentView === "notes") {
+        openNote(null);
+        return;
+    }
     // The Tasks page has no add box, so go back to Today first.
     if (currentView === "all") showView("today");
     captureCard.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -1956,6 +1965,148 @@ if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
         console.warn("Service worker failed:", error);
     });
 }
+
+
+// ---------- 15b. Notes ----------
+// Each note looks like: { id: 1712345678, title: "Ideas", text: "…", updated: 1712345999 }
+// Saved on this device only, like your tasks.
+const NOTES_KEY = "myday-notes";
+const notesPanel = document.getElementById("notes-panel");
+const notesCount = document.getElementById("notes-count");
+const noteList = document.getElementById("note-list");
+const noteNewButton = document.getElementById("note-new");
+const noteDialog = document.getElementById("note-dialog");
+const noteDialogTitle = document.getElementById("note-dialog-title");
+const noteForm = document.getElementById("note-form");
+const noteTitleInput = document.getElementById("note-title");
+const noteTextInput = document.getElementById("note-text");
+const noteDeleteButton = document.getElementById("note-delete");
+
+let notes = loadNotes();
+let editingNoteId = null;   // null = writing a new note
+
+function loadNotes() {
+    try {
+        const saved = JSON.parse(localStorage.getItem(NOTES_KEY) || "[]");
+        if (!Array.isArray(saved)) return [];
+        return saved.filter(function (note) {
+            return note && typeof note.text === "string";
+        }).map(function (note) {
+            return {
+                id: Number(note.id) || Date.now(),
+                title: typeof note.title === "string" ? note.title : "",
+                text: note.text,
+                updated: Number(note.updated) || Date.now()
+            };
+        });
+    } catch (error) {
+        return [];
+    }
+}
+
+function saveNotes() {
+    try {
+        localStorage.setItem(NOTES_KEY, JSON.stringify(notes));
+    } catch (error) {
+        console.warn("Could not save notes:", error);
+    }
+}
+
+// "Dec 12" for this year, "Dec 12, 2025" for older notes
+function formatNoteDate(timestamp) {
+    const date = new Date(timestamp);
+    const sameYear = date.getFullYear() === new Date().getFullYear();
+    return date.toLocaleDateString(LIST_LOCALE, sameYear
+        ? { month: "short", day: "numeric" }
+        : { month: "short", day: "numeric", year: "numeric" });
+}
+
+// The Notes page: newest first. Tap a note to open it.
+function renderNotes() {
+    notesCount.textContent = notes.length === 0 ? ""
+        : notes.length + (notes.length === 1 ? " note" : " notes");
+
+    noteList.innerHTML = "";
+    notes.slice().sort(function (a, b) { return b.updated - a.updated; }).forEach(function (note) {
+        const card = document.createElement("button");
+        card.type = "button";
+        card.className = "note-card";
+
+        // No title? Use the first line of the note instead.
+        const firstLine = note.text.split("\n")[0];
+        const titleText = note.title.trim() || firstLine || "Untitled";
+        const rest = note.title.trim() ? note.text : note.text.split("\n").slice(1).join("\n");
+
+        const title = document.createElement("span");
+        title.className = "note-card-title";
+        title.dir = "auto";
+        title.textContent = titleText;
+
+        const preview = document.createElement("span");
+        preview.className = "note-card-text";
+        preview.dir = "auto";
+        preview.textContent = rest.trim();
+
+        const date = document.createElement("span");
+        date.className = "note-card-date";
+        date.textContent = formatNoteDate(note.updated);
+
+        card.append(title, preview, date);
+        card.setAttribute("aria-label", "Open note: " + titleText);
+        card.addEventListener("click", function () { openNote(note); });
+        noteList.appendChild(card);
+    });
+}
+
+// Opens the note window: empty for a new note, filled in for an existing one.
+function openNote(note) {
+    editingNoteId = note ? note.id : null;
+    noteDialogTitle.textContent = note ? "Edit note" : "New note";
+    noteTitleInput.value = note ? note.title : "";
+    noteTextInput.value = note ? note.text : "";
+    noteDeleteButton.hidden = !note;
+    noteDialog.showModal();
+    (note ? noteTextInput : noteTitleInput).focus();
+}
+
+function closeNote() {
+    noteDialog.close();
+}
+
+noteForm.addEventListener("submit", function (event) {
+    event.preventDefault();
+    const title = noteTitleInput.value.trim();
+    const text = noteTextInput.value.replace(/\s+$/, "");
+    if (title === "" && text.trim() === "") {
+        noteTextInput.focus();   // nothing written yet
+        return;
+    }
+
+    const existing = notes.find(function (n) { return n.id === editingNoteId; });
+    if (existing) {
+        existing.title = title;
+        existing.text = text;
+        existing.updated = Date.now();
+    } else {
+        notes.push({ id: Date.now(), title: title, text: text, updated: Date.now() });
+    }
+    saveNotes();
+    closeNote();
+    renderNotes();
+    showToast("Note saved", "i-note");
+});
+
+noteDeleteButton.addEventListener("click", function () {
+    if (!confirm("Delete this note? This can't be undone.")) return;
+    notes = notes.filter(function (n) { return n.id !== editingNoteId; });
+    saveNotes();
+    closeNote();
+    renderNotes();
+});
+
+noteNewButton.addEventListener("click", function () { openNote(null); });
+document.getElementById("note-cancel").addEventListener("click", closeNote);
+document.getElementById("note-close").addEventListener("click", closeNote);
 
 
 // ---------- 16. Start the app ----------

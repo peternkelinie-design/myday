@@ -1630,6 +1630,162 @@ button.danger:hover {
     transition: box-shadow 0.3s ease;
 }
 
+/* --- The Notes page: only your notes --- */
+.notes-page .greeting,
+.notes-page .stats,
+.notes-page .ascent,
+.notes-page .capture,
+.notes-page .tasks-panel {
+    display: none;
+}
+.notes-panel .panel-head h2 {
+    font-family: "Inter", sans-serif;
+    font-weight: 700;
+}
+.note-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 14px;
+}
+.note-list {
+    display: contents;   /* the notes sit in the same grid as the "+" box */
+}
+
+/* The big "+" box */
+.note-new {
+    min-height: 150px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    background-color: transparent;
+    color: var(--text-muted);
+    border: 2px dashed var(--input-border);
+    border-radius: var(--radius);
+    font-family: "Inter", sans-serif;
+    font-size: 14px;
+    font-weight: 600;
+}
+.note-new .icon {
+    width: 34px;
+    height: 34px;
+    padding: 6px;
+    border-radius: 50%;
+    background-color: var(--primary);
+    color: var(--on-primary);
+}
+.note-new:hover {
+    background-color: var(--surface);
+    border-color: var(--sage);
+    color: var(--text);
+}
+
+/* One note */
+.note-card {
+    min-height: 150px;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 6px;
+    padding: 16px 18px;
+    text-align: start;
+    background-color: var(--surface);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-top: 4px solid var(--bronze);
+    border-radius: var(--radius);
+    font-family: var(--font);
+    font-weight: normal;
+    box-shadow: var(--shadow);
+}
+.note-card:hover {
+    background-color: var(--surface);
+    color: var(--text);
+    border-color: var(--sage);
+    border-top-color: var(--bronze);
+    box-shadow: var(--shadow-hover);
+}
+.note-card-title {
+    font-size: 16px;
+    font-weight: 700;
+    overflow-wrap: anywhere;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+.note-card-text {
+    flex: 1;
+    font-size: 14px;
+    line-height: 1.6;
+    color: var(--text-muted);
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+    display: -webkit-box;
+    -webkit-line-clamp: 4;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+.note-card-date {
+    font-family: "Inter", sans-serif;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--bronze);
+}
+
+/* The note window */
+.note-dialog {
+    width: min(620px, calc(100% - 32px));
+}
+.note-dialog .menu-head h2 {
+    font-family: "Inter", sans-serif;
+}
+.note-body {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 8px 20px 22px;
+}
+#note-title {
+    font-size: 17px;
+    font-weight: 700;
+}
+#note-text {
+    width: 100%;
+    min-height: 260px;
+    resize: vertical;
+    font-family: var(--font);
+    font-size: 15px;
+    line-height: 1.7;
+}
+.note-actions {
+    display: flex;
+    gap: 8px;
+}
+.note-actions .danger {
+    margin-inline-start: auto;   /* Delete sits on its own, away from Save */
+}
+@media (max-width: 600px) {
+    .note-grid {
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+    }
+    .note-new,
+    .note-card {
+        min-height: 130px;
+    }
+    .note-card {
+        padding: 12px 14px;
+    }
+    .note-body {
+        padding-bottom: calc(24px + env(safe-area-inset-bottom));
+    }
+    #note-text {
+        min-height: 40vh;
+    }
+}
+
 /* --- The Calendar page: the calendar fills the page --- */
 .calendar-page .greeting,
 .calendar-page .stats,
@@ -2008,7 +2164,7 @@ button.danger:hover {
     /* The bottom bar */
     .bottom-nav {
         display: grid;
-        grid-template-columns: repeat(4, 1fr);
+        grid-template-columns: repeat(5, 1fr);   /* Today · Tasks · Calendar · Notes · Add */
         position: fixed;
         inset-inline: 0;
         bottom: 0;
